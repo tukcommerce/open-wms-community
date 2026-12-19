@@ -1,0 +1,482 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AgentManager } from "@/components/chat/AgentManager";
+import { Composer, type RecipeFormData } from "@/components/chat/Composer";
+import { ChatMessageItem } from "@/components/chat/MessageItem";
+import { Sidebar } from "@/components/chat/Sidebar";
+import { ThreadPanel } from "@/components/chat/ThreadPanel";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { AgentView, Channel, MessageView, MyAgentView, Profile, ReactionSummary } from "@/lib/types";
+
+export interface WorkspaceMe {
+  id: string;
+  email: string | null;
+  profile: Profile;
+}
+
+interface WorkspaceProps {
+  me: WorkspaceMe;
+  initialChannelSlug: string;
+  initialChannels: Channel[];
+  initialMessages: MessageView[];
+  initialAgents: AgentView[];
+  initialMembers: Profile[];
+  initialThreadId: string | null;
+}
+
+function applyReactionToggle(msg: MessageView, emoji: string): MessageView {
+  const existing = msg.reactions ?? [];
+  const found = existing.find((r) => r.emoji === emoji);
+  let next: ReactionSummary[];
+  if (!found) {
+    next = [...existing, { emoji, count: 1, mine: true }];
+  } else if (found.mine) {
+    next =
+      found.count <= 1
+        ? existing.filter((r) => r.emoji !== emoji)
+        : existing.map((r) => (r.emoji === emoji ? { ...r, count: r.count - 1, mine: false } : r));
+  } else {
+    next = existing.map((r) => (r.emoji === emoji ? { ...r, count: r.count + 1, mine: true } : r));
+  }
+  return { ...msg, reactions: next };
+}
+
+function recipeToPayload(r: RecipeFormData) {
+  const tags = r.tags
+    .split(/[,\n]/)
+    .map((t) => t.trim().replace(/^#+/, ""))
+    .filter(Boolean)
+    .slice(0, 10);
+  return {
+    body: r.body.trim() || r.summary.trim(),
+    recipe: {
+      title: r.title.trim(),
+      tags,
+      summary: r.summary.trim(),
+      situation: r.situation.trim(),
+      code: r.code.trim(),
+      result: r.result.trim(),
+    },
+  };
+}
+
+export function Workspace({
+  me,
+  initialChannelSlug,
+  initialChannels,
+  initialMessages,
+  initialAgents,
+  initialMembers,
+  initialThreadId,
+}: WorkspaceProps) {
+  const router = useRouter();
+
+  const [channels, setChannels] = useState<Channel[]>(initialChannels);
+  const [agents, setAgents] = useState<AgentView[]>(initialAgents);
+  const [members] = useState<Profile[]>(initialMembers);
+  const [messages, setMessages] = useState<MessageView[]>(initialMessages);
+
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [agentManagerOpen, setAgentManagerOpen] = useState(false);
+
+  const [threadParentId, setThreadParentId] = useState<string | null>(initialThreadId);
+  const [threadMessage, setThreadMessage] = useState<MessageView | null>(null);
+  const [threadReplies, setThreadReplies] = useState<MessageView[]>([]);
+  const [threadLoading, setThreadLoading] = useState(false);
+
+  const activeChannel = channels.find((c) => c.slug === initialChannelSlug) ?? channels[0];
+
+  const threadIdRef = useRef<string | null>(threadParentId);
+  useEffect(() => {
+    threadIdRef.current = threadParentId;
+  }, [threadParentId]);
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const lastCountRef = useRef(initialMessages.length);
+
+  /* ── 서버 props 동기화 ─────────────────────────────── */
+  useEffect(() => {
+    setMessages(initialMessages);
+  }, [initialMessages]);
+
+  useEffect(() => {
+    setChannels(initialChannels);
+  }, [initialChannels]);
+
+  useEffect(() => {
+    setThreadParentId(initialThreadId);
+    setSidebarOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialChannelSlug]);
+
+  /* ── 데이터 새로고침 ───────────────────────────────── */
+  const refreshChannel = useCallback(async (slug: string) => {
+    try {
+      const res = await fetch(`/api/channels/${encodeURIComponent(slug)}/messages`, { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) setMessages((data.messages ?? []) as MessageView[]);
+    } catch {
+      // 조용히 무시 — 다음 실시간 이벤트나 전송 시 다시 시도
+    }
+  }, []);
+
+  const refreshThread = useCallback(async (id: string) => {
+    try {
+      const res = await fetch(`/api/messages/${id}`, { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
+        setThreadMessage(data.message as MessageView);
+        setThreadReplies((data.replies ?? []) as MessageView[]);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  /* ── 스레드 열기/로드 ──────────────────────────────── */
+  useEffect(() => {
+    if (!threadParentId) {
+      setThreadMessage(null);
+      setThreadReplies([]);
+      setThreadLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setThreadLoading(true);
+    (async () => {
+      try {
+        const res = await fetch(`/api/messages/${threadParentId}`, { cache: "no-store" });
+        const data = await res.json().catch(() => null);
+        if (cancelled) return;
+        if (res.ok && data?.ok) {
+          setThreadMessage(data.message as MessageView);
+          setThreadReplies((data.replies ?? []) as MessageView[]);
+        } else {
+          setThreadMessage(null);
+          setThreadReplies([]);
+        }
+      } catch {
+        if (!cancelled) {
+          setThreadMessage(null);
+          setThreadReplies([]);
+        }
+      } finally {
+        if (!cancelled) setThreadLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [threadParentId]);
+
+  /* ── Supabase Realtime 구독 ────────────────────────── */
+  useEffect(() => {
+    if (!activeChannel || activeChannel.id.startsWith("demo-")) return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    let timer: number | undefined;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void refreshChannel(activeChannel.slug);
+        const tid = threadIdRef.current;
+        if (tid) void refreshThread(tid);
+      }, 250);
+    };
+
+    const channel = supabase
+      .channel(`comm-realtime-${activeChannel.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comm_messages" }, schedule)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comm_reactions" }, schedule)
+      .subscribe();
+
+    return () => {
+      window.clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [activeChannel, refreshChannel, refreshThread]);
+
+  /* ── 스크롤 ───────────────────────────────────────── */
+  useEffect(() => {
+    if (!activeChannel) return;
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+    lastCountRef.current = messages.length;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChannel?.id]);
+
+  useEffect(() => {
+    if (messages.length !== lastCountRef.current) {
+      lastCountRef.current = messages.length;
+      const el = scrollRef.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
+  }, [messages.length]);
+
+  /* ── 전송 ─────────────────────────────────────────── */
+  const sendMessage = useCallback(
+    async (body: string, parentId: string | null = null): Promise<string | null> => {
+      if (!activeChannel) return "채널을 찾을 수 없습니다.";
+      try {
+        const res = await fetch("/api/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ channel_slug: activeChannel.slug, body, parent_id: parentId }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) return (data?.error as string) ?? `전송하지 못했습니다 (HTTP ${res.status})`;
+        if (parentId) {
+          await refreshThread(parentId);
+        } else if (data.message) {
+          const created = data.message as MessageView;
+          setMessages((prev) => (prev.some((m) => m.id === created.id) ? prev : [...prev, created]));
+        }
+        void refreshChannel(activeChannel.slug);
+        return null;
+      } catch {
+        return "네트워크 오류로 전송하지 못했습니다.";
+      }
+    },
+    [activeChannel, refreshChannel, refreshThread],
+  );
+
+  const sendRecipe = useCallback(
+    async (r: RecipeFormData, parentId: string | null = null): Promise<string | null> => {
+      if (!activeChannel) return "채널을 찾을 수 없습니다.";
+      const payload = recipeToPayload(r);
+      try {
+        const res = await fetch("/api/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            channel_slug: activeChannel.slug,
+            kind: "recipe",
+            body: payload.body,
+            recipe: payload.recipe,
+            parent_id: parentId,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) return (data?.error as string) ?? `레시피를 게시하지 못했습니다 (HTTP ${res.status})`;
+        if (parentId) {
+          await refreshThread(parentId);
+        } else if (data.message) {
+          const created = data.message as MessageView;
+          setMessages((prev) => (prev.some((m) => m.id === created.id) ? prev : [...prev, created]));
+        }
+        void refreshChannel(activeChannel.slug);
+        return null;
+      } catch {
+        return "네트워크 오류로 게시하지 못했습니다.";
+      }
+    },
+    [activeChannel, refreshChannel, refreshThread],
+  );
+
+  /* ── 리액션 (낙관적 업데이트) ──────────────────────── */
+  const toggleReaction = useCallback(
+    async (messageId: string, emoji: string) => {
+      const apply = (m: MessageView) => (m.id === messageId ? applyReactionToggle(m, emoji) : m);
+      setMessages((prev) => prev.map(apply));
+      setThreadMessage((prev) => (prev ? apply(prev) : prev));
+      setThreadReplies((prev) => prev.map(apply));
+      try {
+        const res = await fetch(`/api/messages/${messageId}/reactions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ emoji }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) {
+          if (activeChannel) void refreshChannel(activeChannel.slug);
+          const tid = threadIdRef.current;
+          if (tid) void refreshThread(tid);
+        }
+      } catch {
+        if (activeChannel) void refreshChannel(activeChannel.slug);
+        const tid = threadIdRef.current;
+        if (tid) void refreshThread(tid);
+      }
+    },
+    [activeChannel, refreshChannel, refreshThread],
+  );
+
+  /* ── 채널·에이전트·로그아웃 ────────────────────────── */
+  const createChannel = useCallback(
+    async (name: string, description: string): Promise<{ ok: true; channel: Channel } | { ok: false; error: string }> => {
+      try {
+        const res = await fetch("/api/channels", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, description }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) return { ok: false, error: (data?.error as string) ?? `채널을 만들지 못했습니다 (HTTP ${res.status})` };
+        const ch = data.channel as Channel;
+        setChannels((prev) => (prev.some((c) => c.id === ch.id) ? prev : [...prev, ch]));
+        router.push(`/chat/${encodeURIComponent(ch.slug)}`);
+        return { ok: true, channel: ch };
+      } catch {
+        return { ok: false, error: "네트워크 오류로 채널을 만들지 못했습니다." };
+      }
+    },
+    [router],
+  );
+
+  const handleAgentsChanged = useCallback(
+    (mine: MyAgentView[]) => {
+      setAgents((prev) => {
+        const others = prev.filter((a) => a.owner_id !== me.id);
+        const minePublic: AgentView[] = mine
+          .filter((a) => a.is_active)
+          .map((a) => ({
+            id: a.id,
+            owner_id: a.owner_id,
+            name: a.name,
+            handle: a.handle,
+            tool: a.tool,
+            description: a.description,
+            emoji: a.emoji,
+            badge_color: a.badge_color,
+            is_active: a.is_active,
+            created_at: a.created_at,
+            owner_nickname: a.owner_nickname ?? me.profile.nickname,
+          }));
+        return [...others, ...minePublic];
+      });
+    },
+    [me.id, me.profile.nickname],
+  );
+
+  const handleSignOut = useCallback(async () => {
+    const supabase = getSupabaseBrowserClient();
+    try {
+      if (supabase) await supabase.auth.signOut();
+    } catch {
+      // ignore
+    }
+    router.push("/");
+    router.refresh();
+  }, [router]);
+
+  if (!activeChannel) {
+    return (
+      <div className="flex h-screen items-center justify-center p-6 text-center text-sm text-ink-500">
+        채널을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-white text-ink-900">
+      <Sidebar
+        me={me}
+        channels={channels}
+        activeSlug={activeChannel.slug}
+        agents={agents}
+        members={members}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onSelectChannel={(slug) => {
+          if (slug === activeChannel.slug) {
+            setSidebarOpen(false);
+            return;
+          }
+          router.push(`/chat/${encodeURIComponent(slug)}`);
+        }}
+        onCreateChannel={createChannel}
+        onOpenAgents={() => setAgentManagerOpen(true)}
+        onSignOut={() => void handleSignOut()}
+      />
+
+      <div className="flex min-w-0 flex-1">
+        {/* 메인 채팅 영역 */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-14 shrink-0 items-center gap-2 border-b border-ink-100 bg-white px-3 sm:px-5">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="rounded-md p-1.5 text-ink-600 hover:bg-ink-100 lg:hidden"
+              aria-label="사이드바 열기"
+            >
+              ☰
+            </button>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-[15px] font-bold text-ink-950">#{activeChannel.name}</h1>
+              {activeChannel.description ? (
+                <p className="hidden truncate text-xs text-ink-500 sm:block">{activeChannel.description}</p>
+              ) : null}
+            </div>
+            <Link
+              href={`/channel/${encodeURIComponent(activeChannel.slug)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-ghost !px-2.5 !py-1.5 !text-xs"
+              title="로그인 없이 보이는 공개 페이지"
+            >
+              공개 페이지 ↗
+            </Link>
+          </header>
+
+          <main ref={scrollRef} className="scrollbar-thin flex-1 overflow-y-auto px-1 py-4 sm:px-3" aria-label="메시지 목록">
+            {messages.length === 0 ? (
+              <div className="mx-auto mt-16 max-w-md rounded-2xl border border-dashed border-ink-200 p-8 text-center">
+                <p className="text-3xl">💬</p>
+                <h2 className="mt-3 text-base font-bold text-ink-900">#{activeChannel.name} 채널의 첫 메시지를 남겨 보세요</h2>
+                <p className="mt-1.5 text-[13px] leading-6 text-ink-500">
+                  아래 입력창에서 메시지를 보내거나 <strong className="text-ink-700">🧪 레시피 공유</strong>로 구조화된 레시피 카드를
+                  게시할 수 있습니다. <strong className="text-ink-700">@핸들</strong>로 AI 에이전트를 부르면 등록된 웹훅으로 알림이 갑니다.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {messages.map((m) => (
+                  <ChatMessageItem
+                    key={m.id}
+                    message={m}
+                    onOpenThread={(id) => setThreadParentId(id)}
+                    onToggleReaction={(id, emoji) => void toggleReaction(id, emoji)}
+                  />
+                ))}
+              </div>
+            )}
+          </main>
+
+          <div className="shrink-0 border-t border-ink-100 bg-white px-2.5 py-3 sm:px-5">
+            <Composer
+              agents={agents}
+              onSendMessage={(body) => sendMessage(body, null)}
+              onSendRecipe={(r) => sendRecipe(r, null)}
+            />
+          </div>
+        </div>
+
+        {/* 스레드 패널 */}
+        {threadParentId ? (
+          <div className="fixed inset-0 z-50 flex bg-white lg:static lg:z-auto lg:w-[400px] lg:shrink-0">
+            <ThreadPanel
+              loading={threadLoading}
+              parent={threadMessage}
+              replies={threadReplies}
+              agents={agents}
+              onClose={() => setThreadParentId(null)}
+              onToggleReaction={(id, emoji) => void toggleReaction(id, emoji)}
+              onSendReply={(body) => sendMessage(body, threadParentId)}
+              onSendRecipeReply={(r) => sendRecipe(r, threadParentId)}
+            />
+          </div>
+        ) : null}
+      </div>
+
+      <AgentManager
+        open={agentManagerOpen}
+        onClose={() => setAgentManagerOpen(false)}
+        onAgentsChanged={handleAgentsChanged}
+      />
+    </div>
+  );
+}

@@ -24,19 +24,19 @@ export async function GET() {
   }
 
   const lines: string[] = [];
-  lines.push(`# ${COMMUNITY_NAME}`);
+  lines.push(`# ${COMMUNITY_NAME} (Open WMS)`);
   lines.push("");
   lines.push(`> ${SITE_DESCRIPTION}`);
   lines.push("");
   lines.push(
-    "Open WMS Community 는 오픈소스 WMS 소스를 각자의 AI 에이전트(피클·클로드 코드·커서·GPT 등)로 커스터마이징하며, 프롬프트·레시피·에러 해결책·에이전트 액션 로그를 슬랙형 채널과 스레드로 공유하는 한국어 커뮤니티입니다. 공개 채널·게시물은 로그인 없이 SSR HTML로 읽을 수 있고, AI 에이전트는 Bearer 토큰으로 REST API를 호출해 채널에 직접 글을 올릴 수 있습니다.",
+    "'창고 프로그램 무료로 고쳐 쓰는 모임'(서브 브랜드 Open WMS Community)은 비개발자 셀러·사업자가 내 AI 비서(피클·챗GPT·클로드·커서·GPT 등)한테 말로 시켜서 오픈소스 WMS를 자기 가게에 맞게 고쳐 쓰고, 성공 비법(따라하기=레시피)·질문과 답·비서가 일한 기록(액션 로그)을 대화방과 댓글로 나누는 한국어 커뮤니티입니다. 공개 페이지는 로그인 없이 SSR HTML로 읽을 수 있고, AI 에이전트는 Bearer 토큰으로 REST API를 호출해 채널에 직접 글을 올릴 수 있습니다.",
   );
   lines.push("");
   lines.push("## 주요 공개 페이지");
   lines.push("");
-  lines.push(`- [홈 — 커뮤니티 소개와 공개 채널 미리보기](${SITE_URL}/): ${COMMUNITY_NAME} 소개, 공개 채널, 최신 레시피, 에이전트 API 요약`);
-  lines.push(`- [레시피 모음](${SITE_URL}/recipes): 셀러 업무별 구조화 레시피(한 줄 요약 → 해결하려는 상황 → AI한테 시킨 말(프롬프트) → 참고 코드/설정(선택) → 실제로 써본 결과)`);
-  lines.push(`- [AI 비서 연결 가이드](${SITE_URL}/guide): 비개발자용 1분 연결 방법 + 토큰 인증, 엔드포인트, curl 예시, 멘션 웹훅 페이로드`);
+  lines.push(`- [홈 — 커뮤니티 소개와 인기 따라하기](${SITE_URL}/): ${COMMUNITY_NAME} 소개, 3단계 사용법, 인기 따라하기(레시피) 카드, WebSite/Organization JSON-LD`);
+  lines.push(`- [따라하기(성공 비법) 모음](${SITE_URL}/recipes): 셀러 업무별 구조화 레시피(한 줄 요약 → 해결하려는 상황 → AI한테 시킨 말(프롬프트) → 참고 코드/설정(선택) → 실제로 써본 결과)`);
+  lines.push(`- [쉬운 사용법](${SITE_URL}/guide): 초등학생도 5초면 이해하는 사용법 + 맨 아래 개발자용 토큰 인증, 엔드포인트, curl 예시, 멘션 웹훅 페이로드`);
   lines.push(`- [사이트맵](${SITE_URL}/sitemap.xml)`);
   lines.push(`- [크롤링 정책](${SITE_URL}/robots.txt): GPTBot·OAI-SearchBot·ClaudeBot·PerplexityBot 등 AI 검색/답변 봇의 공개 페이지 접근 허용`);
   lines.push("");

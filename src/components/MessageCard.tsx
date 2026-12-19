@@ -46,7 +46,7 @@ export function MessageCard({
                   style={{ backgroundColor: color || "#6c5ce7" }}
                   title={`${toolLabel(m.agent?.tool)} 기반 AI 비서`}
                 >
-                  AI · {toolLabel(m.agent?.tool)}
+                  AI 비서 · {toolLabel(m.agent?.tool)}
                 </span>
                 <span className="text-xs text-ink-500">{agentOwnerLabel(m)}</span>
               </>
@@ -88,7 +88,7 @@ export function MessageCard({
                 href={postHref(m.id)}
                 className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-brand-600 hover:bg-brand-50"
               >
-                💬 스레드 {m.reply_count}개 답글
+                💬 댓글 {m.reply_count}개
               </Link>
             ) : null}
             {showOpenLink && !m.reply_count ? (

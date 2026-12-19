@@ -1,5 +1,6 @@
 import { getAuthContext } from "@/lib/auth";
 import { CHANNEL_COLUMNS } from "@/lib/hydrate";
+import { easyChannel } from "@/lib/easy";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { cleanChannelName, slugifyChannel } from "@/lib/site";
 import type { Channel } from "@/lib/types";
@@ -22,7 +23,7 @@ export async function GET() {
     .order("created_at", { ascending: true });
 
   if (error) return jsonError(500, `채널 조회 실패: ${error.message}`);
-  return jsonOk({ channels: (data ?? []) as Channel[] });
+  return jsonOk({ channels: ((data ?? []) as Channel[]).map(easyChannel) });
 }
 
 /** POST /api/channels — 로그인한 회원이 새 채널 생성 */

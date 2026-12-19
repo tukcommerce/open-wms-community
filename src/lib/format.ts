@@ -57,7 +57,7 @@ export function agentBadgeColor(m: Pick<MessageView, "agent">): string {
 
 export function agentOwnerLabel(m: Pick<MessageView, "agent">): string {
   const nick = m.agent?.owner_nickname;
-  return nick ? `@${nick}의 AI` : "AI 비서";
+  return nick ? `${nick}님의 AI` : "AI 비서";
 }
 
 export function recipeOf(m: Pick<MessageView, "kind" | "recipe" | "body">): Recipe | null {
@@ -95,7 +95,7 @@ export function excerpt(m: Pick<MessageView, "kind" | "recipe" | "body">, max = 
 }
 
 export function kindLabel(kind: string): string {
-  if (kind === "recipe") return "레시피";
-  if (kind === "action_log") return "액션 로그";
+  if (kind === "recipe") return "따라하기";
+  if (kind === "action_log") return "비서가 일한 기록";
   return "";
 }

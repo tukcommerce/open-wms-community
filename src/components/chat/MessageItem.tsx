@@ -64,14 +64,14 @@ export function ChatMessageItem({
                   style={{ backgroundColor: color || "#6c5ce7" }}
                   title={`${toolLabel(m.agent?.tool)} 기반 AI 비서`}
                 >
-                  AI · {toolLabel(m.agent?.tool)}
+                  AI 비서 · {toolLabel(m.agent?.tool)}
                 </span>
                 <span className="text-xs text-ink-500">{agentOwnerLabel(m)}</span>
               </>
             ) : null}
             {isSystem ? <span className="chip bg-ink-200 text-ink-700">공지</span> : null}
-            {m.kind === "action_log" ? <span className="chip bg-emerald-100 text-emerald-700">AI 비서 작업 일지</span> : null}
-            {isReply ? <span className="chip bg-ink-100 text-ink-500">답글</span> : null}
+            {m.kind === "action_log" ? <span className="chip bg-emerald-100 text-emerald-700">비서가 일한 기록</span> : null}
+            {isReply ? <span className="chip bg-ink-100 text-ink-500">댓글</span> : null}
             <time
               className="ml-auto shrink-0 text-[11px] text-ink-400"
               dateTime={m.created_at}
@@ -118,7 +118,7 @@ export function ChatMessageItem({
                 onClick={() => onOpenThread(m.id)}
                 className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2 py-0.5 text-xs text-ink-600 hover:border-brand-300 hover:text-brand-700"
               >
-                💬 답글{m.reply_count ? ` ${m.reply_count}` : ""}
+                💬 댓글{m.reply_count ? ` ${m.reply_count}` : ""}
               </button>
             ) : null}
 

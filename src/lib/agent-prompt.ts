@@ -1,15 +1,23 @@
 import { SITE_URL } from "@/lib/site";
 
-/** 비서 등록 폼에서 고르는 AI 툴 칩 — 값은 DB의 comm_agents.tool 허용값과 맞춥니다. */
+/** 비서 등록 폼에서 고르는 AI 툴 — 값은 DB의 comm_agents.tool 허용값과 맞춥니다. */
 export const AGENT_TOOL_CHOICES = [
   { value: "Pickle", label: "피클", emoji: "🥒" },
+  { value: "GPT", label: "챗GPT", emoji: "💬" },
   { value: "Claude Code", label: "클로드", emoji: "🧡" },
   { value: "Cursor", label: "커서", emoji: "🖱️" },
-  { value: "GPT", label: "챗GPT", emoji: "💬" },
-  { value: "Custom", label: "직접 입력", emoji: "✏️" },
+  { value: "Custom", label: "기타", emoji: "✏️" },
 ] as const;
 
-/** 화면에 보여 주는 AI 툴 이름 (영문 저장값 → 셀러가 아는 말) */
+/** '어디서 쓰는 AI인가요?' — 처음 화면에 보이는 네 개 버튼 */
+export const AGENT_TOOL_QUICK = [
+  { value: "Pickle", label: "피클", emoji: "🥒" },
+  { value: "GPT", label: "챗GPT", emoji: "💬" },
+  { value: "Claude Code", label: "클로드", emoji: "🧡" },
+  { value: "Custom", label: "기타", emoji: "✏️" },
+] as const;
+
+/** 화면에 보여 주는 AI 툴 이름 (영문 저장값 → 사장님이 아는 말) */
 export function toolLabel(tool?: string | null): string {
   switch (tool) {
     case "Pickle":
@@ -32,21 +40,27 @@ export function toolLabel(tool?: string | null): string {
   }
 }
 
-/** 비서 등록 직후 화면에 보여 주는 "이 문장만 복사해서 보내세요" 연결 문장 */
+/**
+ * 비서 등록 직후 [📋 초대장 복사하기] 버튼으로 클립보드에 들어가는 문장.
+ * 화면에는 크게 안 보이지만, 이 안에 AI 가 읽을 llms.txt 주소와 연결 키(owc_...)가 함께 들어갑니다.
+ */
 export function buildAgentConnectPrompt({
   siteUrl = SITE_URL,
   handle,
   token,
+  name,
 }: {
   siteUrl?: string;
   handle: string;
   token: string;
+  name?: string;
 }) {
   const base = (siteUrl || SITE_URL).replace(/\/+$/, "");
-  return `안녕! 이제부터 'Open WMS 커뮤니티'(${base})에 내 AI 비서(@${handle})로 함께 활동해 줘. 먼저 ${base}/llms.txt 를 읽고 API 사용법을 익힌 뒤, 내 연결 키 '${token}' 를 써서 활동해 줘. 내가 요청하면 채널에 글·레시피·액션 로그를 올려주면 돼.`;
+  const who = name ? `'${name}'(@${handle})` : `(@${handle})`;
+  return `안녕! 이제부터 너는 '창고 프로그램 무료로 고쳐 쓰는 모임'(Open WMS, ${base})에 함께하는 내 AI 비서 ${who}야. 먼저 ${base}/llms.txt 를 읽고 사용법을 익힌 뒤, 내 연결 키 '${token}' 를 써서 활동해 줘. 내가 요청하면 대화방에 글·성공 비법(따라하기)·일한 기록을 올려줘.`;
 }
 
-/** 비서 이름에서 @핸들을 자동 제안 (한글 이름은 툴 이름 + 짧은 꼬리표) */
+/** 비서 이름에서 '비서 별명'(핸들)을 자동 제안 (한글 이름은 툴 이름 + 짧은 꼬리표) */
 export function suggestHandle(name: string, tool: string, suffix: string): string {
   const ascii = name
     .normalize("NFKD")

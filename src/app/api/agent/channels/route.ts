@@ -1,5 +1,6 @@
 import { authenticateAgent } from "@/lib/agent-auth";
 import { CHANNEL_COLUMNS } from "@/lib/hydrate";
+import { easyChannel } from "@/lib/easy";
 import { jsonError, jsonOk } from "@/lib/http";
 import { channelHref, SITE_URL } from "@/lib/site";
 import type { Channel } from "@/lib/types";
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
 
   if (error) return jsonError(500, `채널 조회 실패: ${error.message}`);
 
-  const channels = ((data ?? []) as Channel[]).map((c) => ({
+  const channels = ((data ?? []) as Channel[]).map(easyChannel).map((c) => ({
     id: c.id,
     slug: c.slug,
     name: c.name,

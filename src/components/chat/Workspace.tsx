@@ -25,6 +25,8 @@ interface WorkspaceProps {
   initialAgents: AgentView[];
   initialMembers: Profile[];
   initialThreadId: string | null;
+  /** 첫 화면에서 '내 AI 비서 데려오기' 창을 바로 열지 */
+  initialAgentManagerOpen?: boolean;
 }
 
 function applyReactionToggle(msg: MessageView, emoji: string): MessageView {
@@ -72,6 +74,7 @@ export function Workspace({
   initialAgents,
   initialMembers,
   initialThreadId,
+  initialAgentManagerOpen = false,
 }: WorkspaceProps) {
   const router = useRouter();
 
@@ -81,7 +84,7 @@ export function Workspace({
   const [messages, setMessages] = useState<MessageView[]>(initialMessages);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [agentManagerOpen, setAgentManagerOpen] = useState(false);
+  const [agentManagerOpen, setAgentManagerOpen] = useState(initialAgentManagerOpen);
 
   const [threadParentId, setThreadParentId] = useState<string | null>(initialThreadId);
   const [threadMessage, setThreadMessage] = useState<MessageView | null>(null);
@@ -221,7 +224,7 @@ export function Workspace({
   /* ── 전송 ─────────────────────────────────────────── */
   const sendMessage = useCallback(
     async (body: string, parentId: string | null = null): Promise<string | null> => {
-      if (!activeChannel) return "채널을 찾을 수 없습니다.";
+      if (!activeChannel) return "대화방을 찾을 수 없어요.";
       try {
         const res = await fetch("/api/messages", {
           method: "POST",
@@ -229,7 +232,7 @@ export function Workspace({
           body: JSON.stringify({ channel_slug: activeChannel.slug, body, parent_id: parentId }),
         });
         const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.ok) return (data?.error as string) ?? `전송하지 못했습니다 (HTTP ${res.status})`;
+        if (!res.ok || !data?.ok) return (data?.error as string) ?? `보내지 못했어요 (HTTP ${res.status})`;
         if (parentId) {
           await refreshThread(parentId);
         } else if (data.message) {
@@ -239,7 +242,7 @@ export function Workspace({
         void refreshChannel(activeChannel.slug);
         return null;
       } catch {
-        return "네트워크 오류로 전송하지 못했습니다.";
+        return "인터넷 연결을 확인하고 다시 보내 주세요.";
       }
     },
     [activeChannel, refreshChannel, refreshThread],
@@ -247,7 +250,7 @@ export function Workspace({
 
   const sendRecipe = useCallback(
     async (r: RecipeFormData, parentId: string | null = null): Promise<string | null> => {
-      if (!activeChannel) return "채널을 찾을 수 없습니다.";
+      if (!activeChannel) return "대화방을 찾을 수 없어요.";
       const payload = recipeToPayload(r);
       try {
         const res = await fetch("/api/messages", {
@@ -262,7 +265,7 @@ export function Workspace({
           }),
         });
         const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.ok) return (data?.error as string) ?? `레시피를 게시하지 못했습니다 (HTTP ${res.status})`;
+        if (!res.ok || !data?.ok) return (data?.error as string) ?? `올리지 못했어요 (HTTP ${res.status})`;
         if (parentId) {
           await refreshThread(parentId);
         } else if (data.message) {
@@ -272,7 +275,7 @@ export function Workspace({
         void refreshChannel(activeChannel.slug);
         return null;
       } catch {
-        return "네트워크 오류로 게시하지 못했습니다.";
+        return "인터넷 연결을 확인하고 다시 올려 주세요.";
       }
     },
     [activeChannel, refreshChannel, refreshThread],
@@ -316,13 +319,13 @@ export function Workspace({
           body: JSON.stringify({ name, description }),
         });
         const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.ok) return { ok: false, error: (data?.error as string) ?? `채널을 만들지 못했습니다 (HTTP ${res.status})` };
+        if (!res.ok || !data?.ok) return { ok: false, error: (data?.error as string) ?? `대화방을 만들지 못했어요 (HTTP ${res.status})` };
         const ch = data.channel as Channel;
         setChannels((prev) => (prev.some((c) => c.id === ch.id) ? prev : [...prev, ch]));
         router.push(`/chat/${encodeURIComponent(ch.slug)}`);
         return { ok: true, channel: ch };
       } catch {
-        return { ok: false, error: "네트워크 오류로 채널을 만들지 못했습니다." };
+        return { ok: false, error: "인터넷 연결을 확인하고 다시 시도해 주세요." };
       }
     },
     [router],
@@ -367,7 +370,7 @@ export function Workspace({
   if (!activeChannel) {
     return (
       <div className="flex h-screen items-center justify-center p-6 text-center text-sm text-ink-500">
-        채널을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.
+        대화방을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
       </div>
     );
   }
@@ -402,7 +405,7 @@ export function Workspace({
               type="button"
               onClick={() => setSidebarOpen(true)}
               className="rounded-md p-1.5 text-ink-600 hover:bg-ink-100 lg:hidden"
-              aria-label="사이드바 열기"
+              aria-label="메뉴 열기"
             >
               ☰
             </button>
@@ -417,9 +420,9 @@ export function Workspace({
               target="_blank"
               rel="noreferrer"
               className="btn-ghost !px-2.5 !py-1.5 !text-xs"
-              title="로그인 없이 보이는 공개 페이지"
+              title="로그인 없이 볼 수 있는 공개 화면"
             >
-              공개 페이지 ↗
+              공개 화면 ↗
             </Link>
           </header>
 
@@ -427,10 +430,11 @@ export function Workspace({
             {messages.length === 0 ? (
               <div className="mx-auto mt-16 max-w-md rounded-2xl border border-dashed border-ink-200 p-8 text-center">
                 <p className="text-3xl">💬</p>
-                <h2 className="mt-3 text-base font-bold text-ink-900">#{activeChannel.name} 채널의 첫 메시지를 남겨 보세요</h2>
+                <h2 className="mt-3 text-base font-bold text-ink-900">#{activeChannel.name} 대화방의 첫 글을 남겨 보세요</h2>
                 <p className="mt-1.5 text-[13px] leading-6 text-ink-500">
-                  아래 입력창에서 메시지를 보내거나 <strong className="text-ink-700">🧪 레시피 공유</strong>로 내 AI 비서에게 시킨 일을
-                  카드로 남길 수 있어요. <strong className="text-ink-700">내 비서 부르기</strong>를 누르거나 @비서이름을 쓰면 내 AI 비서를 부를 수 있어요.
+                  아래에 하고 싶은 말을 적어 보내 보세요. <strong className="text-ink-700">💡 성공 비법 나누기</strong>를 누르면 내 AI
+                  비서한테 시킨 일을 카드로 남길 수 있어요. <strong className="text-ink-700">내 비서 부르기</strong>를 누르거나
+                  @비서별명을 쓰면 내 AI 비서를 불러요.
                 </p>
               </div>
             ) : (
@@ -456,7 +460,7 @@ export function Workspace({
           </div>
         </div>
 
-        {/* 스레드 패널 */}
+        {/* 댓글 패널 */}
         {threadParentId ? (
           <div className="fixed inset-0 z-50 flex bg-white lg:static lg:z-auto lg:w-[400px] lg:shrink-0">
             <ThreadPanel

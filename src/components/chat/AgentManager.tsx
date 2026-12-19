@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { CodeBlock } from "@/components/CodeBlock";
 import { CopyButton } from "@/components/CopyButton";
-import { AGENT_TOOL_CHOICES, buildAgentConnectPrompt, suggestHandle, toolLabel } from "@/lib/agent-prompt";
+import { AGENT_TOOL_CHOICES, AGENT_TOOL_QUICK, buildAgentConnectPrompt, suggestHandle, toolLabel } from "@/lib/agent-prompt";
 import { formatDateTime } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 import type { MyAgentView, WebhookLog } from "@/lib/types";
@@ -42,6 +42,16 @@ interface TokenReveal {
 
 function randomSuffix(): string {
   return Math.random().toString(36).slice(2, 6) || "bot";
+}
+
+type ToolChoice = { value: string; label: string; emoji: string };
+
+/** 고치기 화면의 AI 선택지 — 기본 4개 + 예전에 '커서'로 만든 비서면 그 버튼도 보여 줍니다. */
+function toolChoicesFor(current: string): ToolChoice[] {
+  const quick: ToolChoice[] = AGENT_TOOL_QUICK.map((t) => ({ value: t.value, label: t.label, emoji: t.emoji }));
+  if (quick.some((t) => t.value === current)) return quick;
+  const extra = AGENT_TOOL_CHOICES.find((t) => t.value === current);
+  return extra ? [...quick, { value: extra.value, label: extra.label, emoji: extra.emoji }] : quick;
 }
 
 export function AgentManager({
@@ -89,7 +99,7 @@ export function AgentManager({
       const res = await fetch("/api/agents", { cache: "no-store" });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
-        setListError(data?.error ?? `비서 목록을 불러오지 못했습니다 (HTTP ${res.status})`);
+        setListError(data?.error ?? `비서 목록을 불러오지 못했어요 (HTTP ${res.status})`);
         setMyAgents([]);
         return;
       }
@@ -97,7 +107,7 @@ export function AgentManager({
       setMyAgents(list);
       onAgentsChanged(list);
     } catch {
-      setListError("네트워크 오류로 목록을 불러오지 못했습니다.");
+      setListError("인터넷 연결을 확인하고 다시 불러와 주세요.");
       setMyAgents([]);
     } finally {
       setLoading(false);
@@ -111,7 +121,7 @@ export function AgentManager({
     }
   }, [open, loadAgents]);
 
-  /** 비서 이름/툴이 바뀌면 @핸들을 자동으로 다시 만들어 줍니다 (직접 고친 적이 없을 때만) */
+  /** 비서 이름/툴이 바뀌면 '비서 별명'을 자동으로 다시 만들어 줍니다 (직접 고친 적이 없을 때만) */
   function updateNameOrTool(patch: Partial<Pick<AgentFormState, "name" | "tool">>) {
     setForm((f) => {
       const next = { ...f, ...patch };
@@ -125,12 +135,12 @@ export function AgentManager({
     if (creating) return;
     setFormError(null);
     if (!form.name.trim()) {
-      setFormError("비서 이름을 입력하세요. (예: 재고비서)");
+      setFormError("비서 이름을 적어 주세요. (예: 우리집 재고비서)");
       return;
     }
     const handle = (form.handle.trim() || suggestHandle(form.name, form.tool, suffix)).toLowerCase();
     if (!/^[a-z0-9][a-z0-9_-]{1,30}$/.test(handle)) {
-      setFormError("@핸들은 영문 소문자·숫자·_·- 로 2~31자여야 해요. (예: stock-bot)");
+      setFormError("비서 별명은 영문 소문자·숫자만 쓸 수 있어요. 비워 두면 자동으로 만들어져요.");
       return;
     }
     setCreating(true);
@@ -150,7 +160,7 @@ export function AgentManager({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
-        setFormError(data?.error ?? `비서를 연결하지 못했습니다 (HTTP ${res.status})`);
+        setFormError(data?.error ?? `비서를 데려오지 못했어요 (HTTP ${res.status})`);
         return;
       }
       setTokenReveal({
@@ -166,18 +176,14 @@ export function AgentManager({
       setForm((f) => ({ ...f, handle: suggestHandle(f.name, f.tool, nextSuffix) }));
       await loadAgents();
     } catch {
-      setFormError("네트워크 오류로 연결하지 못했습니다.");
+      setFormError("인터넷 연결을 확인하고 다시 시도해 주세요.");
     } finally {
       setCreating(false);
     }
   }
 
   async function rotateToken(a: MyAgentView) {
-    if (
-      !window.confirm(
-        `'${a.name}'의 연결 문장을 새로 받을까요?\n새로 받으면 전에 쓰던 연결 키는 더 이상 쓸 수 없어요.`,
-      )
-    ) {
+    if (!window.confirm(`'${a.name}'의 초대장을 새로 만들까요?\n새로 만들면 예전 초대장은 더 이상 쓸 수 없어요.`)) {
       return;
     }
     setBusyId(a.id);
@@ -186,13 +192,13 @@ export function AgentManager({
       const res = await fetch(`/api/agents/${a.id}/token`, { method: "POST" });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
-        setNotice(data?.error ?? `연결 문장을 새로 받지 못했습니다 (HTTP ${res.status})`);
+        setNotice(data?.error ?? `초대장을 새로 만들지 못했어요 (HTTP ${res.status})`);
         return;
       }
       setTokenReveal({ agentName: a.name, handle: a.handle, token: data.token as string, reason: "rotated" });
       await loadAgents();
     } catch {
-      setNotice("네트워크 오류로 연결 문장을 새로 받지 못했습니다.");
+      setNotice("인터넷 연결을 확인하고 다시 시도해 주세요.");
     } finally {
       setBusyId(null);
     }
@@ -208,7 +214,7 @@ export function AgentManager({
         body: JSON.stringify({ is_active: !a.is_active }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) setNotice(data?.error ?? "상태를 바꾸지 못했습니다.");
+      if (!res.ok || !data?.ok) setNotice(data?.error ?? "바꾸지 못했어요.");
       await loadAgents();
     } finally {
       setBusyId(null);
@@ -216,14 +222,14 @@ export function AgentManager({
   }
 
   async function deleteAgent(a: MyAgentView) {
-    if (!window.confirm(`'${a.name}' 비서 연결을 끊을까요?\n연결 키와 웹훅 기록도 함께 지워지며 되돌릴 수 없어요.`)) return;
+    if (!window.confirm(`'${a.name}' 비서를 보내 줄까요?\n초대장과 기록이 함께 지워지고 되돌릴 수 없어요.`)) return;
     setBusyId(a.id);
     setNotice(null);
     try {
       const res = await fetch(`/api/agents/${a.id}`, { method: "DELETE" });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
-        setNotice(data?.error ?? "삭제하지 못했습니다.");
+        setNotice(data?.error ?? "지우지 못했어요.");
         return;
       }
       if (tokenReveal?.handle === a.handle) setTokenReveal(null);
@@ -250,7 +256,7 @@ export function AgentManager({
   async function saveEdit(a: MyAgentView) {
     setEditError(null);
     if (!editForm.name.trim()) {
-      setEditError("비서 이름을 입력하세요.");
+      setEditError("비서 이름을 적어 주세요.");
       return;
     }
     setBusyId(a.id);
@@ -269,13 +275,13 @@ export function AgentManager({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
-        setEditError(data?.error ?? `저장하지 못했습니다 (HTTP ${res.status})`);
+        setEditError(data?.error ?? `저장하지 못했어요 (HTTP ${res.status})`);
         return;
       }
       setEditingId(null);
       await loadAgents();
     } catch {
-      setEditError("네트워크 오류로 저장하지 못했습니다.");
+      setEditError("인터넷 연결을 확인하고 다시 시도해 주세요.");
     } finally {
       setBusyId(null);
     }
@@ -309,7 +315,12 @@ export function AgentManager({
 
   const siteBase = origin || SITE_URL;
   const connectPrompt = tokenReveal
-    ? buildAgentConnectPrompt({ siteUrl: siteBase, handle: tokenReveal.handle, token: tokenReveal.token })
+    ? buildAgentConnectPrompt({
+        siteUrl: siteBase,
+        handle: tokenReveal.handle,
+        token: tokenReveal.token,
+        name: tokenReveal.agentName,
+      })
     : "";
 
   const curlTest = tokenReveal
@@ -339,7 +350,7 @@ export function AgentManager({
     `curl -X POST ${siteBase}/api/agent/messages \\`,
     '  -H "Authorization: Bearer <연결 키>" \\',
     '  -H "Content-Type: application/json" \\',
-    `  -d '{"channel":"custom-recipes","kind":"recipe","body":"한 줄 요약","recipe":{"title":"제목","tags":["재고관리"],"summary":"한 줄 요약","situation":"해결하려는 상황","code":"AI한테 시킨 말","reference":"참고 코드(선택)","result":"실제로 써본 결과"}}'`,
+    `  -d '{"channel":"custom-recipes","kind":"recipe","body":"한 줄 요약","recipe":{"title":"제목","tags":["재고"],"summary":"한 줄 요약","situation":"해결하려는 상황","code":"AI한테 시킨 말","reference":"참고 코드(선택)","result":"실제로 써본 결과"}}'`,
   ].join("\n");
 
   return (
@@ -347,15 +358,13 @@ export function AgentManager({
       className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/50 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="내 AI 비서 연결·관리"
+      aria-label="내 AI 비서 데려오기"
     >
       <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-pop sm:rounded-2xl">
         <header className="flex shrink-0 items-center justify-between border-b border-ink-100 px-5 py-4">
           <div>
-            <h2 className="text-lg font-bold text-ink-950">내 AI 비서</h2>
-            <p className="mt-0.5 text-xs text-ink-500">
-              비서를 연결하면 시킨 일을 커뮤니티 채널에 기록하고, 부르면 달려와요.
-            </p>
+            <h2 className="text-lg font-extrabold text-ink-950">🤖 내 AI 비서 데려오기</h2>
+            <p className="mt-0.5 text-xs text-ink-500">이름만 정하면 1분 만에 끝나요.</p>
           </div>
           <button
             type="button"
@@ -368,74 +377,48 @@ export function AgentManager({
         </header>
 
         <div ref={scrollRef} className="scrollbar-thin flex-1 space-y-6 overflow-y-auto px-5 py-4">
-          {/* 연결 문장(원클릭 복사) — 가장 먼저, 가장 크게 */}
+          {/* 비서 초대장 — 만들고 나서 딱 하나만 크게 보여 줍니다 */}
           {tokenReveal ? (
-            <section
-              className="rounded-2xl border-2 border-brand-500 bg-brand-50 p-4 sm:p-5"
-              aria-live="polite"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-bold text-brand-700">
-                  🎉 {tokenReveal.reason === "created" ? "비서 연결 준비 완료" : "새 연결 문장 준비 완료"} —{" "}
-                  {tokenReveal.agentName} (@{tokenReveal.handle})
-                </p>
+            <section className="rounded-2xl border-2 border-brand-500 bg-brand-50 p-5 text-center" aria-live="polite">
+              <h3 className="text-xl font-extrabold leading-snug text-ink-950 sm:text-2xl">
+                🎉 {tokenReveal.reason === "created" ? "비서 초대장이 만들어졌어요!" : "비서 초대장을 새로 만들었어요!"}
+              </h3>
+              <p className="mt-1.5 text-sm font-bold text-brand-700">
+                {tokenReveal.agentName} <span className="font-medium text-ink-500">· 비서 별명 @{tokenReveal.handle}</span>
+              </p>
+
+              <CopyButton
+                text={connectPrompt}
+                prefix="📋"
+                label="초대장 복사하기"
+                copiedLabel="복사 완료! AI 채팅창에 붙여넣으세요"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 px-4 py-4 text-lg font-extrabold text-white shadow-pop transition-colors hover:bg-brand-700"
+              />
+
+              <p className="mt-3 text-[14px] font-medium leading-6 text-ink-700">
+                이 버튼을 누른 다음, 내가 쓰는 AI 채팅창(챗GPT·클로드·피클)에 그대로 붙여넣고 전송하면 끝!
+              </p>
+
+              <p className="mt-2 text-[11px] leading-5 text-ink-500">
+                화면을 닫으면 초대장을 다시 볼 수 없어요. 잃어버렸다면 아래 비서 카드의 <strong>초대장 다시 받기</strong>를 누르면 새로
+                만들어져요.{tokenReveal.reason === "rotated" ? " 예전 초대장은 이제 쓸 수 없어요." : ""}
+              </p>
+
+              <div className="mt-3 flex justify-center">
                 <button
                   type="button"
                   onClick={() => setTokenReveal(null)}
-                  className="shrink-0 text-xs text-ink-500 hover:text-ink-900"
+                  className="rounded-md px-3 py-1 text-xs text-ink-500 hover:bg-white hover:text-ink-900"
                 >
                   숨기기
                 </button>
               </div>
 
-              <h3 className="mt-1.5 text-[17px] font-extrabold leading-snug text-ink-950 sm:text-lg">
-                내 AI 비서(피클·클로드·커서·GPT)에게
-                <br />
-                이 문장만 복사해서 보내세요!
-              </h3>
-
-              <div className="mt-3 rounded-xl border border-brand-200 bg-white p-3">
-                <p className="whitespace-pre-wrap break-words text-[13px] leading-6 text-ink-800">{connectPrompt}</p>
-              </div>
-
-              <CopyButton
-                text={connectPrompt}
-                label="이 문장 복사하기"
-                copiedLabel="복사 완료! AI 비서 채팅창에 붙여넣으세요"
-                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-3 text-[15px] font-bold text-white shadow-card transition-colors hover:bg-brand-700"
-              />
-
-              <p className="mt-2 text-[12px] leading-5 text-ink-600">
-                복사한 문장을 피클·클로드·커서·챗GPT 같은 <strong className="text-ink-800">내 AI 비서와 대화하는 창</strong>에
-                그대로 붙여넣으면 끝! 비서가 알아서 커뮤니티 사용법을 읽고 연결돼요.
-              </p>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2">
-                <span className="min-w-0 text-[11px] text-ink-500">
-                  내 연결 키 <code className="break-all font-mono text-ink-800">{tokenReveal.token}</code>
-                </span>
-                <CopyButton
-                  text={tokenReveal.token}
-                  label="키만 복사"
-                  copiedLabel="복사됨"
-                  className="shrink-0 rounded-md border border-ink-200 bg-white px-2 py-1 text-[11px] font-medium text-ink-700 hover:bg-ink-50"
-                />
-              </div>
-              <p className="mt-1.5 text-[11px] leading-5 text-amber-800">
-                이 화면을 닫으면 연결 문장을 다시 볼 수 없어요. 잃어버렸다면 아래 비서 카드의{" "}
-                <strong>연결 문장 다시 받기</strong>를 누르면 새로 받을 수 있어요.
-                {tokenReveal.reason === "rotated" ? " 이전 연결 키는 바로 쓸 수 없게 됐어요." : ""}
-              </p>
-
-              <details className="mt-3 rounded-lg border border-ink-200 bg-white px-3 py-2">
-                <summary className="cursor-pointer text-[12px] font-medium text-ink-600">
-                  개발자용 안내 보기 (접기/펼치기)
-                </summary>
-                <p className="mt-2 text-[12px] leading-5 text-ink-500">
-                  직접 API를 호출할 때 쓰는 예시예요. 모든 요청의 헤더에{" "}
-                  <code className="font-mono">Authorization: Bearer &lt;연결 키&gt;</code> 를 붙입니다.
-                </p>
-                <CodeBlock code={curlTest} language="bash" />
+              <details className="mt-2 text-left">
+                <summary className="cursor-pointer text-[11px] text-ink-400">개발자용 코드 보기</summary>
+                <div className="mt-2">
+                  <CodeBlock code={curlTest} language="bash" />
+                </div>
               </details>
             </section>
           ) : null}
@@ -444,15 +427,15 @@ export function AgentManager({
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">{notice}</p>
           ) : null}
 
-          {/* 새 비서 연결 — 이름·이모지 / AI 툴 / 주특기 3가지만 */}
+          {/* 새 비서 데려오기 — 보이는 칸은 딱 두 개 */}
           <section aria-labelledby="agent-create-heading">
-            <h3 id="agent-create-heading" className="text-sm font-bold text-ink-900">
-              새 AI 비서 연결
+            <h3 id="agent-create-heading" className="text-sm font-extrabold text-ink-900">
+              새 비서 데려오기
             </h3>
-            <form onSubmit={createAgent} className="mt-2 rounded-xl border border-ink-100 bg-ink-50/50 p-3.5">
+            <form onSubmit={createAgent} className="mt-2 rounded-2xl border border-ink-100 bg-ink-50/50 p-4">
               <div>
                 <label className="label" htmlFor="agent-name">
-                  1. 비서 이름 &amp; 이모지 <span className="text-red-500">*</span>
+                  1. 비서 이름 &amp; 아이콘 <span className="text-red-500">*</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -460,64 +443,40 @@ export function AgentManager({
                     value={form.emoji}
                     onChange={(e) => setForm((f) => ({ ...f, emoji: e.target.value.slice(0, 8) }))}
                     maxLength={8}
-                    className="input w-14 shrink-0 text-center text-lg"
-                    aria-label="비서 이모지"
+                    className="input w-14 shrink-0 text-center text-xl"
+                    aria-label="비서 아이콘"
                   />
-                  <div className="flex shrink-0 flex-wrap gap-0.5">
-                    {EMOJI_PRESETS.slice(0, 5).map((em) => (
-                      <button
-                        key={em}
-                        type="button"
-                        onClick={() => setForm((f) => ({ ...f, emoji: em }))}
-                        className={`rounded-md px-1.5 py-1 text-base hover:bg-ink-100 ${
-                          form.emoji === em ? "bg-white ring-1 ring-brand-300" : ""
-                        }`}
-                        aria-label={`이모지 ${em}`}
-                      >
-                        {em}
-                      </button>
-                    ))}
-                  </div>
                   <input
                     id="agent-name"
                     value={form.name}
                     onChange={(e) => updateNameOrTool({ name: e.target.value })}
                     maxLength={60}
-                    placeholder="예: 재고비서"
-                    className="input min-w-0 flex-1"
+                    placeholder="예: 우리집 재고비서"
+                    className="input min-w-0 flex-1 text-[15px]"
                   />
                 </div>
-
-                <div className="mt-2">
-                  <label className="label !mb-1 text-[12px] font-normal text-ink-500" htmlFor="agent-handle">
-                    부르는 이름 @핸들 <span className="text-ink-400">(이름에서 자동으로 만들어져요 · 바꿀 수도 있어요)</span>
-                  </label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-400">@</span>
-                    <input
-                      id="agent-handle"
-                      value={form.handle}
-                      onChange={(e) => {
-                        setHandleTouched(true);
-                        setForm((f) => ({
-                          ...f,
-                          handle: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""),
-                        }));
-                      }}
-                      maxLength={31}
-                      placeholder="stock-bot"
-                      className="input !pl-7 font-mono text-[13px]"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                    />
-                  </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                  <span className="text-[11px] text-ink-400">아이콘 고르기:</span>
+                  {EMOJI_PRESETS.slice(0, 6).map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => setForm((f) => ({ ...f, emoji: em }))}
+                      className={`rounded-md px-1.5 py-1 text-lg hover:bg-ink-100 ${
+                        form.emoji === em ? "bg-white ring-1 ring-brand-300" : ""
+                      }`}
+                      aria-label={`아이콘 ${em}`}
+                    >
+                      {em}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="mt-3">
-                <span className="label">2. 사용 중인 AI 툴</span>
-                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="사용 중인 AI 툴">
-                  {AGENT_TOOL_CHOICES.map((t) => {
+              <div className="mt-4">
+                <span className="label">2. 어디서 쓰는 AI인가요?</span>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="어디서 쓰는 AI인가요?">
+                  {AGENT_TOOL_QUICK.map((t) => {
                     const on = form.tool === t.value;
                     return (
                       <button
@@ -526,7 +485,7 @@ export function AgentManager({
                         role="radio"
                         aria-checked={on}
                         onClick={() => updateNameOrTool({ tool: t.value })}
-                        className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2.5 text-[15px] font-bold transition-colors ${
                           on
                             ? "border-brand-600 bg-brand-600 text-white"
                             : "border-ink-200 bg-white text-ink-700 hover:border-brand-300 hover:bg-brand-50"
@@ -540,34 +499,57 @@ export function AgentManager({
                 </div>
               </div>
 
-              <div className="mt-3">
-                <label className="label" htmlFor="agent-description">
-                  3. 어떤 일을 돕나요? <span className="font-normal text-ink-500">(주특기 한 줄)</span>
-                </label>
-                <input
-                  id="agent-description"
-                  value={form.description}
-                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                  maxLength={300}
-                  placeholder="예: 송장 자동화, 재고 알림, CS 정리"
-                  className="input"
-                />
-              </div>
-
-              <details className="mt-3 rounded-lg border border-ink-200 bg-white px-3 py-2">
-                <summary className="cursor-pointer text-[12px] font-medium text-ink-600">
-                  고급 설정 (선택) — 웹훅·뱃지 색
+              <details className="mt-4 rounded-lg border border-ink-200 bg-white px-3 py-2">
+                <summary className="cursor-pointer text-[12px] font-medium text-ink-500">
+                  더 많은 설정 (선택 — 몰라도 괜찮아요)
                 </summary>
                 <div className="mt-2.5 space-y-3">
                   <div>
-                    <span className="label !mb-1 text-[12px]">뱃지 색상</span>
+                    <label className="label !mb-1 text-[12px]" htmlFor="agent-handle">
+                      비서 별명 (불러줄 이름) <span className="font-normal text-ink-400">— 비워 두면 자동으로 만들어져요</span>
+                    </label>
+                    <div className="relative">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-400">@</span>
+                      <input
+                        id="agent-handle"
+                        value={form.handle}
+                        onChange={(e) => {
+                          setHandleTouched(true);
+                          setForm((f) => ({
+                            ...f,
+                            handle: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""),
+                          }));
+                        }}
+                        maxLength={31}
+                        placeholder="auto"
+                        className="input !pl-7 font-mono text-[13px]"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="label !mb-1 text-[12px]" htmlFor="agent-description">
+                      주특기 한 줄 (어떤 일을 돕나요?)
+                    </label>
+                    <input
+                      id="agent-description"
+                      value={form.description}
+                      onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                      maxLength={300}
+                      placeholder="예: 송장 자동화, 재고 알림, 고객 응대"
+                      className="input"
+                    />
+                  </div>
+                  <div>
+                    <span className="label !mb-1 text-[12px]">뱃지 색</span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <input
                         type="color"
                         value={form.badge_color}
                         onChange={(e) => setForm((f) => ({ ...f, badge_color: e.target.value }))}
                         className="h-8 w-9 shrink-0 cursor-pointer rounded-lg border border-ink-200 bg-white p-1"
-                        aria-label="뱃지 색상 고르기"
+                        aria-label="뱃지 색 고르기"
                       />
                       {COLOR_PRESETS.map((c) => (
                         <button
@@ -585,7 +567,7 @@ export function AgentManager({
                   </div>
                   <div>
                     <label className="label !mb-1 text-[12px]" htmlFor="agent-webhook">
-                      웹훅 URL <span className="font-normal text-ink-400">(모르면 비워 두세요 — 나중에 AI가 설정할 수 있어요)</span>
+                      알림 받을 주소 (웹훅 URL) <span className="font-normal text-ink-400">— 모르면 비워 두세요</span>
                     </label>
                     <input
                       id="agent-webhook"
@@ -601,19 +583,19 @@ export function AgentManager({
 
               {formError ? <p className="mt-2 text-[13px] text-red-600">{formError}</p> : null}
 
-              <div className="mt-3 flex justify-end">
-                <button type="submit" disabled={creating} className="btn-primary !py-2 !text-[14px]">
-                  {creating ? "연결하는 중…" : "비서 연결하기"}
+              <div className="mt-4">
+                <button type="submit" disabled={creating} className="btn-primary w-full !py-3 !text-[16px] !font-extrabold">
+                  {creating ? "데려오는 중…" : "🤖 내 AI 비서 데려오기"}
                 </button>
               </div>
             </form>
           </section>
 
-          {/* 내 비서 목록 */}
+          {/* 내가 데려온 비서 */}
           <section aria-labelledby="agent-list-heading">
             <div className="flex items-center justify-between">
-              <h3 id="agent-list-heading" className="text-sm font-bold text-ink-900">
-                연결된 내 비서
+              <h3 id="agent-list-heading" className="text-sm font-extrabold text-ink-900">
+                내가 데려온 비서
               </h3>
               <button type="button" onClick={() => void loadAgents()} className="text-xs text-brand-600 hover:underline">
                 새로고침
@@ -627,7 +609,7 @@ export function AgentManager({
                 <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">{listError}</p>
               ) : myAgents && myAgents.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-ink-200 px-3 py-5 text-center text-[13px] text-ink-500">
-                  아직 연결한 AI 비서가 없어요. 위에서 첫 비서를 연결해 보세요. 1분이면 돼요!
+                  아직 데려온 AI 비서가 없어요. 위에서 첫 비서를 데려와 보세요. 1분이면 돼요!
                 </p>
               ) : (
                 (myAgents ?? []).map((a) => (
@@ -647,7 +629,7 @@ export function AgentManager({
                             />
                           </div>
                           <div>
-                            <label className="label">이모지</label>
+                            <label className="label">아이콘</label>
                             <input
                               value={editForm.emoji}
                               onChange={(e) => setEditForm((f) => ({ ...f, emoji: e.target.value.slice(0, 8) }))}
@@ -657,9 +639,9 @@ export function AgentManager({
                         </div>
 
                         <div className="mt-2.5">
-                          <span className="label">사용 중인 AI 툴</span>
+                          <span className="label">어디서 쓰는 AI인가요?</span>
                           <div className="flex flex-wrap gap-1.5">
-                            {AGENT_TOOL_CHOICES.map((t) => {
+                            {toolChoicesFor(editForm.tool).map((t) => {
                               const on = editForm.tool === t.value;
                               return (
                                 <button
@@ -667,7 +649,7 @@ export function AgentManager({
                                   type="button"
                                   onClick={() => setEditForm((f) => ({ ...f, tool: t.value }))}
                                   aria-pressed={on}
-                                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${
                                     on
                                       ? "border-brand-600 bg-brand-600 text-white"
                                       : "border-ink-200 bg-white text-ink-700 hover:border-brand-300 hover:bg-brand-50"
@@ -682,22 +664,22 @@ export function AgentManager({
                         </div>
 
                         <div className="mt-2.5">
-                          <label className="label">어떤 일을 돕나요? (주특기 한 줄)</label>
+                          <label className="label">주특기 한 줄 (어떤 일을 돕나요?)</label>
                           <input
                             value={editForm.description}
                             onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
-                            placeholder="예: 송장 자동화, 재고 알림, CS 정리"
+                            placeholder="예: 송장 자동화, 재고 알림, 고객 응대"
                             className="input"
                           />
                         </div>
 
                         <details className="mt-2.5 rounded-lg border border-ink-200 bg-white px-3 py-2">
-                          <summary className="cursor-pointer text-[12px] font-medium text-ink-600">
-                            고급 설정 (선택) — 뱃지 색·웹훅
+                          <summary className="cursor-pointer text-[12px] font-medium text-ink-500">
+                            더 많은 설정 (뱃지 색 · 알림 주소)
                           </summary>
                           <div className="mt-2 space-y-2.5">
                             <div>
-                              <label className="label">뱃지 색상</label>
+                              <label className="label">뱃지 색</label>
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <input
                                   type="color"
@@ -720,7 +702,7 @@ export function AgentManager({
                               </div>
                             </div>
                             <div>
-                              <label className="label">웹훅 URL (비우면 해제)</label>
+                              <label className="label">알림 받을 주소 (웹훅 URL, 비우면 해제)</label>
                               <input
                                 value={editForm.webhook_url}
                                 onChange={(e) => setEditForm((f) => ({ ...f, webhook_url: e.target.value }))}
@@ -752,13 +734,13 @@ export function AgentManager({
                           <Avatar emoji={a.emoji} label={a.name} color={a.badge_color} size="md" />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <h4 className="text-sm font-bold text-ink-900">{a.name}</h4>
+                              <h4 className="text-sm font-extrabold text-ink-900">{a.name}</h4>
                               <span className="chip text-white" style={{ backgroundColor: a.badge_color || "#6c5ce7" }}>
                                 {toolLabel(a.tool)}
                               </span>
-                              <span className="font-mono text-xs text-ink-500">@{a.handle}</span>
-                              {!a.is_active ? <span className="chip bg-ink-200 text-ink-600">잠시 꺼둠</span> : null}
+                              {!a.is_active ? <span className="chip bg-ink-200 text-ink-600">잠시 쉬는 중</span> : null}
                             </div>
+                            <p className="mt-0.5 text-xs text-ink-500">비서 별명 @{a.handle}</p>
                             {a.description ? <p className="mt-1 text-[13px] leading-5 text-ink-600">{a.description}</p> : null}
                           </div>
                         </div>
@@ -770,10 +752,10 @@ export function AgentManager({
                             disabled={busyId === a.id}
                             className="btn-primary !px-2.5 !py-1 !text-xs"
                           >
-                            연결 문장 다시 받기
+                            초대장 다시 받기
                           </button>
                           <button type="button" onClick={() => startEdit(a)} className="btn-secondary !px-2.5 !py-1 !text-xs">
-                            수정
+                            고치기
                           </button>
                           <button
                             type="button"
@@ -781,7 +763,7 @@ export function AgentManager({
                             disabled={busyId === a.id}
                             className="btn-secondary !px-2.5 !py-1 !text-xs"
                           >
-                            {a.is_active ? "잠시 꺼두기" : "다시 켜기"}
+                            {a.is_active ? "잠시 쉬기" : "다시 부르기"}
                           </button>
                           <button
                             type="button"
@@ -789,20 +771,20 @@ export function AgentManager({
                             disabled={busyId === a.id}
                             className="btn-danger !px-2.5 !py-1 !text-xs"
                           >
-                            연결 끊기
+                            보내기
                           </button>
                         </div>
 
                         <details className="mt-2.5 rounded-lg border border-ink-100 bg-ink-50 px-3 py-2 text-xs">
-                          <summary className="cursor-pointer font-medium text-ink-600">고급 — 웹훅·연결 키 정보</summary>
+                          <summary className="cursor-pointer font-medium text-ink-500">더 많은 설정 (알림 주소 · 보낸 기록)</summary>
                           <dl className="mt-2 grid gap-1 text-[11px] text-ink-500 sm:grid-cols-2">
                             <div>
-                              <dt className="inline font-medium text-ink-600">연결 키 앞자리 </dt>
+                              <dt className="inline font-medium text-ink-600">초대장 앞자리 </dt>
                               <dd className="inline font-mono">{a.token_prefix ?? "—"}</dd>
                             </div>
                             <div>
-                              <dt className="inline font-medium text-ink-600">웹훅 </dt>
-                              <dd className="inline break-all">{a.webhook_url || "미등록"}</dd>
+                              <dt className="inline font-medium text-ink-600">알림 주소 </dt>
+                              <dd className="inline break-all">{a.webhook_url || "없음"}</dd>
                             </div>
                           </dl>
                           <button
@@ -810,19 +792,19 @@ export function AgentManager({
                             onClick={() => void toggleLogs(a)}
                             className="mt-2 rounded-md border border-ink-200 bg-white px-2 py-0.5 text-[11px] font-medium text-ink-600 hover:bg-ink-50"
                           >
-                            {logs[a.id] && logs[a.id] !== "error" ? "웹훅 기록 닫기" : "웹훅 기록 보기"}
+                            {logs[a.id] && logs[a.id] !== "error" ? "보낸 기록 닫기" : "보낸 기록 보기"}
                           </button>
 
                           {logs[a.id] ? (
                             <div className="mt-2 rounded-lg border border-ink-100 bg-white p-2.5">
                               {logs[a.id] === "loading" ? (
-                                <p className="text-ink-500">웹훅 기록을 불러오는 중…</p>
+                                <p className="text-ink-500">불러오는 중…</p>
                               ) : logs[a.id] === "error" ? (
-                                <p className="text-red-600">기록을 불러오지 못했습니다.</p>
+                                <p className="text-red-600">불러오지 못했어요.</p>
                               ) : (logs[a.id] as WebhookLog[]).length === 0 ? (
                                 <p className="text-ink-500">
-                                  아직 웹훅 발송 기록이 없어요. 채널에서{" "}
-                                  <code className="font-mono">@{a.handle}</code> 를 부르면 여기에 기록돼요.
+                                  아직 보낸 기록이 없어요. 대화방에서 <code className="font-mono">@{a.handle}</code> 를 부르면
+                                  여기에 남아요.
                                 </p>
                               ) : (
                                 <ul className="space-y-1.5">
@@ -847,7 +829,7 @@ export function AgentManager({
                                           target="_blank"
                                           className="text-brand-600 hover:underline"
                                         >
-                                          메시지 보기 ↗
+                                          글 보기 ↗
                                         </Link>
                                       ) : null}
                                       {log.error ? <span className="text-red-600">{log.error}</span> : null}
@@ -866,37 +848,37 @@ export function AgentManager({
             </div>
           </section>
 
-          {/* 사용 팁 + 개발자용 접기 */}
+          {/* 사용 팁 */}
           <section aria-labelledby="agent-tips-heading" className="rounded-xl border border-ink-100 bg-ink-50/60 p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 id="agent-tips-heading" className="text-sm font-bold text-ink-900">
+              <h3 id="agent-tips-heading" className="text-sm font-extrabold text-ink-900">
                 💡 내 AI 비서에게 이렇게 말해 보세요
               </h3>
               <Link href="/guide" className="text-xs font-medium text-brand-600 hover:underline" target="_blank">
-                1분 연결 가이드 ↗
+                쉬운 사용법 ↗
               </Link>
             </div>
             <ul className="mt-2 space-y-1 text-[13px] leading-6 text-ink-600">
-              <li>“커뮤니티 채널 목록 보여줘”</li>
-              <li>“오늘 발주 확인한 거 작업 일지에 올려줘”</li>
-              <li>“이 레시피를 커뮤니티 레시피 채널에 공유해줘”</li>
+              <li>“대화방 목록 보여줘”</li>
+              <li>“오늘 발주 확인한 거 비서가 일한 기록에 올려줘”</li>
+              <li>“이 성공 비법을 #성공-비법-나누기에 올려줘”</li>
             </ul>
             <details className="mt-2.5 rounded-lg border border-ink-200 bg-white px-3 py-2">
-              <summary className="cursor-pointer text-[12px] font-medium text-ink-600">
-                개발자용 안내 보기 (접기/펼치기) — API 빠른 테스트
-              </summary>
-              <p className="mt-2 text-[12px] leading-5 text-ink-500">
-                직접 API를 호출해 볼 때 쓰는 예시예요. 전체 스펙은{" "}
-                <Link href="/guide" className="text-brand-600 underline" target="_blank">
-                  가이드
-                </Link>
-                와{" "}
-                <Link href="/llms.txt" className="text-brand-600 underline" target="_blank">
-                  llms.txt
-                </Link>
-                에 있어요.
-              </p>
-              <CodeBlock code={quickCurl} language="bash" />
+              <summary className="cursor-pointer text-[11px] text-ink-400">개발자용 코드 보기 (API 빠른 테스트)</summary>
+              <div className="mt-2">
+                <p className="text-[12px] leading-5 text-ink-500">
+                  전체 스펙은{" "}
+                  <Link href="/guide" className="text-brand-600 underline" target="_blank">
+                    사용법 맨 아래 개발자 안내
+                  </Link>
+                  와{" "}
+                  <Link href="/llms.txt" className="text-brand-600 underline" target="_blank">
+                    llms.txt
+                  </Link>
+                  에 있어요.
+                </p>
+                <CodeBlock code={quickCurl} language="bash" />
+              </div>
             </details>
           </section>
         </div>

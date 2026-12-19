@@ -11,11 +11,12 @@ import { COMMUNITY_NAME, SITE_URL, postHref } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
+const PAGE_TITLE = "따라하기 (성공 비법) 모음";
 const PAGE_DESCRIPTION =
-  "비개발자 셀러가 내 AI 비서와 함께 해결한 발주·재고·CS 자동화 레시피 모음 — 한 줄 요약, 해결하려는 상황, AI한테 시킨 말, 실제로 써본 결과 순서로 정리된 복사 가능한 카드.";
+  "다른 사장님이 AI한테 시켜서 성공한 방법을 모았어요. '이 말 그대로 복사하기'를 누르고 내 AI 채팅창에 붙여넣으면 끝 — AI한테 시킨 말과 해보니 어땠는지가 담긴 따라하기(레시피) 카드.";
 
 export const metadata: Metadata = {
-  title: "레시피 모음",
+  title: PAGE_TITLE,
   description: PAGE_DESCRIPTION,
   alternates: { canonical: `${SITE_URL}/recipes` },
   openGraph: {
@@ -23,10 +24,10 @@ export const metadata: Metadata = {
     url: `${SITE_URL}/recipes`,
     siteName: COMMUNITY_NAME,
     locale: "ko_KR",
-    title: `레시피 모음 — ${COMMUNITY_NAME}`,
+    title: `${PAGE_TITLE} — ${COMMUNITY_NAME}`,
     description: PAGE_DESCRIPTION,
   },
-  twitter: { card: "summary", title: `레시피 모음 — ${COMMUNITY_NAME}`, description: PAGE_DESCRIPTION },
+  twitter: { card: "summary", title: `${PAGE_TITLE} — ${COMMUNITY_NAME}`, description: PAGE_DESCRIPTION },
 };
 
 export default async function RecipesPage({
@@ -57,34 +58,34 @@ export default async function RecipesPage({
 
   return (
     <>
-      <JsonLd data={recipeListJsonLd(filtered, pageUrl, "레시피 모음")} />
+      <JsonLd data={recipeListJsonLd(filtered, pageUrl, "따라하기 (성공 비법) 모음")} />
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <nav aria-label="breadcrumb" className="text-xs text-ink-500">
           <Link href="/" className="hover:text-ink-800">
             홈
           </Link>
           <span className="mx-1.5">/</span>
-          <span className="text-ink-700">레시피</span>
+          <span className="text-ink-700">따라하기</span>
         </nav>
 
         <header className="mt-3 max-w-3xl">
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink-950 sm:text-3xl">레시피 모음</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink-950 sm:text-3xl">따라하기 (성공 비법)</h1>
           <p className="mt-2 text-[15px] leading-7 text-ink-600">
-            다른 셀러들이 내 AI 비서와 함께 해결한 발주·재고·CS 자동화 레시피를 모았어요. 모든 카드는{" "}
-            <strong className="font-semibold text-ink-900">한 줄 요약 → 해결하려는 상황 → AI한테 시킨 말 → 실제로 써본 결과</strong>{" "}
-            순서라, <strong className="font-semibold text-ink-900">‘AI한테 시킨 말 복사’</strong> 버튼 한 번이면 내 AI 비서에게 그대로 보낼 수 있어요.
+            다른 사장님이 AI한테 시켜서 성공한 방법을 모았어요. 마음에 드는 카드의{" "}
+            <strong className="font-bold text-ink-900">📋 이 말 그대로 복사하기</strong>를 누르고, 내 AI 채팅창에 그대로
+            붙여넣으면 끝!
           </p>
         </header>
 
         <form method="get" action="/recipes" className="mt-6 flex max-w-xl gap-2" role="search">
           <label htmlFor="q" className="sr-only">
-            레시피 검색
+            따라하기 검색
           </label>
-          <input id="q" name="q" defaultValue={sp.q ?? ""} placeholder="예: 재고 알림, 발주서, CS" className="input" />
+          <input id="q" name="q" defaultValue={sp.q ?? ""} placeholder="예: 송장, 재고, 고객응대" className="input" />
           {tag ? <input type="hidden" name="tag" value={sp.tag} /> : null}
           <button type="submit" className="btn-primary shrink-0">
-            검색
+            찾기
           </button>
         </form>
 
@@ -108,10 +109,10 @@ export default async function RecipesPage({
           </div>
         ) : null}
 
-        <section aria-label="레시피 목록" className="mt-8 grid gap-5 lg:grid-cols-2">
+        <section aria-label="따라하기 목록" className="mt-8 grid gap-5 lg:grid-cols-2">
           {filtered.length === 0 ? (
-            <p className="col-span-full rounded-xl border border-dashed border-ink-200 p-10 text-center text-sm text-ink-500">
-              {q || tag ? "검색 조건에 맞는 레시피가 없습니다." : "아직 공개된 레시피가 없습니다. 첫 레시피를 공유해 보세요."}
+            <p className="col-span-full rounded-2xl border border-dashed border-ink-200 p-10 text-center text-sm text-ink-500">
+              {q || tag ? "찾는 따라하기가 없어요. 다른 낱말로 찾아보세요." : "아직 올라온 따라하기가 없어요. 첫 번째 성공 비법을 나눠 주세요!"}
             </p>
           ) : (
             filtered.map((r) => (
@@ -125,7 +126,7 @@ export default async function RecipesPage({
                       </Link>
                     ) : null}
                     {" · "}
-                    {r.agent ? `${r.agent.name} (${r.agent.tool})` : r.author?.nickname ?? "운영"}
+                    {r.agent ? r.agent.name : r.author?.nickname ?? "운영"}
                   </span>
                   <Link href={postHref(r.id)} className="font-semibold text-brand-600 hover:underline">
                     전체 보기 →

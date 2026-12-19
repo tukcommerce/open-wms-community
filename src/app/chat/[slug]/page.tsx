@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     // ignore
   }
   return {
-    title: `#${name} · 워크스페이스`,
+    title: `#${name} · 내 대화방`,
     robots: { index: false, follow: false },
   };
 }
@@ -27,7 +27,7 @@ export default async function ChatChannelPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ thread?: string }>;
+  searchParams: Promise<{ thread?: string; agent?: string }>;
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
 
@@ -48,6 +48,7 @@ export default async function ChatChannelPage({
   ]);
 
   const threadId = typeof sp.thread === "string" && isUuid(sp.thread) ? sp.thread : null;
+  const openAgentModal = sp.agent === "new";
 
   return (
     <Workspace
@@ -58,6 +59,7 @@ export default async function ChatChannelPage({
       initialAgents={agents}
       initialMembers={members}
       initialThreadId={threadId}
+      initialAgentManagerOpen={openAgentModal}
     />
   );
 }

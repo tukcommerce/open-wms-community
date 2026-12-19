@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CHANNEL_COLUMNS, MESSAGE_COLUMNS, hydrateMessages } from "@/lib/hydrate";
+import { easyChannel, easyMessage } from "@/lib/easy";
 import { postHref, SITE_URL } from "@/lib/site";
 import type { Channel, Message, MessageView } from "@/lib/types";
 
@@ -22,7 +23,7 @@ export async function resolvePublicChannel(
   query = isUuid(value) ? query.eq("id", value) : query.eq("slug", value.toLowerCase());
   const { data, error } = await query.maybeSingle();
   if (error || !data) return null;
-  return data as Channel;
+  return easyChannel(data as Channel);
 }
 
 export async function getMessageView(
@@ -33,7 +34,7 @@ export async function getMessageView(
   const { data, error } = await supabase.from("comm_messages").select(MESSAGE_COLUMNS).eq("id", id).maybeSingle();
   if (error || !data) return null;
   const [view] = await hydrateMessages(supabase, [data as Message], opts);
-  return view ?? null;
+  return view ? easyMessage(view) : null;
 }
 
 /** API 응답용 메시지 직렬화 (공개 정보만) */

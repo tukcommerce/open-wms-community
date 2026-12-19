@@ -32,11 +32,14 @@ export function CopyButton({
   label = "복사",
   copiedLabel = "복사됨",
   className = "",
+  prefix = "⧉",
 }: {
   text: string;
   label?: string;
   copiedLabel?: string;
   className?: string;
+  /** 버튼 앞에 붙는 아이콘 (기본 ⧉, 초대장·따라하기는 📋) */
+  prefix?: string;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -56,7 +59,7 @@ export function CopyButton({
       }
       aria-label={copied ? copiedLabel : label}
     >
-      {copied ? `✓ ${copiedLabel}` : `⧉ ${label}`}
+      {copied ? `✓ ${copiedLabel}` : `${prefix} ${label}`}
     </button>
   );
 }

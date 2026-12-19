@@ -99,7 +99,7 @@ export function AuthForm({
       return;
     }
     if (!email.trim()) {
-      setError("매직링크를 받을 이메일을 먼저 입력하세요.");
+      setError("로그인 링크를 받을 이메일을 먼저 적어 주세요.");
       return;
     }
     setBusy("magic");
@@ -115,7 +115,7 @@ export function AuthForm({
         setError(translateAuthError(otpError.message));
         return;
       }
-      setNotice("로그인 링크(매직링크)를 메일로 보냈습니다. 메일함에서 링크를 눌러 주세요.");
+      setNotice("로그인 링크를 메일로 보냈어요. 메일함에서 링크를 누르면 돼요. (스팸함도 확인해 보세요)");
     } catch {
       setError("네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
@@ -130,8 +130,8 @@ export function AuthForm({
       </h1>
       <p className="mt-1.5 text-sm leading-6 text-ink-500">
         {mode === "login"
-          ? "이메일과 비밀번호로 로그인하거나 매직링크를 받아 바로 들어오세요."
-          : "이메일·비밀번호로 계정을 만듭니다. 가입 후 바로 채팅과 내 AI 비서 연결을 할 수 있어요."}
+          ? "이메일과 비밀번호로 로그인하거나, 이메일로 로그인 링크를 받아 바로 들어오세요."
+          : "이메일·비밀번호로 계정을 만듭니다. 가입하면 바로 글쓰기와 내 AI 비서 데려오기를 할 수 있어요."}
       </p>
 
       {!configured ? (
@@ -215,7 +215,7 @@ export function AuthForm({
       </div>
 
       <button type="button" onClick={() => void handleMagicLink()} disabled={busy !== null} className="btn-secondary w-full">
-        ✉️ {busy === "magic" ? "보내는 중…" : "매직링크(이메일 링크)로 로그인"}
+        ✉️ {busy === "magic" ? "보내는 중…" : "이메일로 로그인 링크 받기"}
       </button>
 
       <p className="mt-5 text-center text-[13px] text-ink-500">

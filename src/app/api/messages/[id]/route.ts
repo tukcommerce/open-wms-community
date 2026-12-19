@@ -1,5 +1,6 @@
 import { getAuthContext } from "@/lib/auth";
 import { hydrateMessages, MESSAGE_COLUMNS } from "@/lib/hydrate";
+import { easyMessages } from "@/lib/easy";
 import { jsonError, jsonOk } from "@/lib/http";
 import { getMessageView, isUuid } from "@/lib/service";
 import { getPublicClient } from "@/lib/supabase/public";
@@ -34,10 +35,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   if (error) return jsonError(500, `답글 조회 실패: ${error.message}`);
 
-  const replies = await hydrateMessages(supabase, (replyRows ?? []) as Message[], {
-    viewerId,
-    withReactions: true,
-  });
+  const replies = easyMessages(
+    await hydrateMessages(supabase, (replyRows ?? []) as Message[], {
+      viewerId,
+      withReactions: true,
+    }),
+  );
 
   return jsonOk({ message, replies });
 }

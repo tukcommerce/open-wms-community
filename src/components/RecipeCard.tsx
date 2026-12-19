@@ -11,9 +11,9 @@ function toPlainCopy(md: string): string {
 }
 
 /**
- * 셀러용 레시피 카드 — AEO/GEO 기준은 유지하되 라벨은 비개발자 셀러 언어로:
- * 한 줄 요약(이 자동화를 쓰면) → 해결하려는 상황 → AI한테 시킨 말 → (선택) 참고 코드 → 실제로 써본 결과.
- * 가장 눈에 띄는 버튼은 "AI한테 시킨 말 복사".
+ * 따라하기(성공 비법) 카드 — 초등학생도 한눈에 읽게 딱 세 가지를 크게 보여 줍니다:
+ *   1) 🗣️ AI한테 시킨 말   2) 📋 이 말 그대로 복사하기 버튼   3) 🎉 해보니 어땠나요?
+ * 나머지(태그·한 줄 요약·상황·참고 코드)는 '더 보기' 안에 접어 두되 HTML 에는 그대로 남겨 AEO 를 유지합니다.
  */
 export function RecipeCard({
   recipe,
@@ -27,104 +27,95 @@ export function RecipeCard({
   const H = headingLevel === 2 ? "h2" : "h3";
   const Sub = headingLevel === 2 ? "h3" : "h4";
   const tags = recipe.tags ?? [];
-  const promptText = recipe.code ? toPlainCopy(recipe.code) : "";
+  const mainText = recipe.code || recipe.summary || "";
+  const promptText = mainText ? toPlainCopy(mainText) : "";
+  const summaryExtra = recipe.summary && recipe.code && recipe.summary !== recipe.code ? recipe.summary : "";
+  const hasMore = Boolean(tags.length || summaryExtra || recipe.situation || recipe.reference);
 
   return (
     <article
-      className={`overflow-hidden rounded-xl border border-brand-100 bg-white shadow-card ${className}`}
-      aria-label={`레시피 카드: ${recipe.title || recipe.summary || "레시피"}`}
+      className={`overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-card ${className}`}
+      aria-label={`따라하기 카드: ${recipe.title || recipe.summary || "따라하기"}`}
       data-kind="recipe"
     >
-      <header className="border-b border-brand-100 bg-gradient-to-r from-brand-50 to-white px-4 py-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="chip bg-brand-600 text-white">🧪 레시피</span>
-          {tags.map((tag) => (
-            <span key={tag} className="chip bg-white text-ink-600 ring-1 ring-inset ring-ink-200">
-              #{tag}
-            </span>
-          ))}
-        </div>
-        {recipe.title ? <H className="mt-2 text-lg font-bold leading-snug text-ink-900">{recipe.title}</H> : null}
-        {promptText ? (
-          <div className="mt-3">
-            <CopyButton
-              text={promptText}
-              label="AI한테 시킨 말 복사"
-              copiedLabel="복사 완료! 내 AI 비서에게 붙여넣으세요"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-card transition-colors hover:bg-brand-700 sm:w-auto"
-            />
-          </div>
-        ) : null}
+      <header className="border-b border-brand-100 bg-gradient-to-r from-brand-50 to-white px-4 py-3.5">
+        <span className="chip bg-brand-600 text-white">💡 따라하기</span>
+        {recipe.title ? <H className="mt-2 text-lg font-extrabold leading-snug text-ink-900">{recipe.title}</H> : null}
       </header>
 
-      <div className="space-y-4 px-4 py-4">
-        {recipe.summary ? (
-          <section aria-label="한 줄 요약" className="rounded-lg border border-brand-200 bg-brand-50/70 px-3.5 py-3">
-            <Sub className="text-[11px] font-semibold uppercase tracking-wide text-brand-700">
-              한 줄 요약 · 이 자동화를 쓰면
-            </Sub>
-            <p className="mt-1 text-[15px] font-medium leading-7 text-ink-900">{recipe.summary}</p>
+      <div className="space-y-5 px-4 py-5">
+        {mainText ? (
+          <section aria-label="AI한테 시킨 말">
+            <Sub className="text-sm font-extrabold text-ink-700">🗣️ AI한테 시킨 말</Sub>
+            <div className="mt-2 rounded-xl border-2 border-brand-200 bg-brand-50/60 px-4 py-3.5 text-[16px] font-medium leading-7 text-ink-900">
+              <Markdown text={mainText} />
+            </div>
+            <CopyButton
+              text={promptText}
+              prefix="📋"
+              label="이 말 그대로 복사하기"
+              copiedLabel="복사 완료! AI 채팅창에 붙여넣으세요"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3.5 text-[15px] font-extrabold text-white shadow-card transition-colors hover:bg-brand-700"
+            />
           </section>
-        ) : null}
-
-        {recipe.situation ? (
-          <section aria-label="해결하려는 상황">
-            <Sub className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
-              해결하려는 상황 · 어떤 불편함이 있었나요?
-            </Sub>
-            <div className="mt-1">
-              <Markdown text={recipe.situation} />
-            </div>
-          </section>
-        ) : null}
-
-        {recipe.code ? (
-          <section aria-label="AI한테 시킨 말 (프롬프트)">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <Sub className="text-[11px] font-semibold uppercase tracking-wide text-brand-700">
-                AI한테 시킨 말 (프롬프트)
-              </Sub>
-              <CopyButton
-                text={promptText}
-                label="복사"
-                copiedLabel="복사됨"
-                className="rounded-md border border-brand-200 bg-white px-2 py-0.5 text-[11px] font-medium text-brand-700 hover:bg-brand-50"
-              />
-            </div>
-            <div className="mt-1.5 rounded-lg border border-ink-100 bg-ink-50/60 px-3.5 py-2.5">
-              <Markdown text={recipe.code} />
-            </div>
-          </section>
-        ) : null}
-
-        {recipe.reference ? (
-          <details className="rounded-lg border border-ink-100 bg-white px-3.5 py-2.5">
-            <summary className="cursor-pointer text-[13px] font-semibold text-ink-700">
-              참고 코드 / 설정 보기 (선택)
-            </summary>
-            <div className="mt-2">
-              <div className="mb-1 flex justify-end">
-                <CopyButton
-                  text={toPlainCopy(recipe.reference)}
-                  label="참고 코드 복사"
-                  copiedLabel="복사됨"
-                  className="rounded-md border border-ink-200 bg-white px-2 py-0.5 text-[11px] font-medium text-ink-600 hover:bg-ink-50"
-                />
-              </div>
-              <Markdown text={recipe.reference} />
-            </div>
-          </details>
         ) : null}
 
         {recipe.result ? (
-          <section aria-label="실제로 써본 결과">
-            <Sub className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
-              실제로 써본 결과 · 적용 후 어떻게 달라졌나요?
-            </Sub>
-            <div className="mt-1">
+          <section aria-label="해보니 어땠나요?">
+            <Sub className="text-sm font-extrabold text-ink-700">🎉 해보니 어땠나요?</Sub>
+            <div className="mt-1.5 text-[16px] font-medium leading-7 text-ink-900">
               <Markdown text={recipe.result} />
             </div>
           </section>
+        ) : null}
+
+        {hasMore ? (
+          <details className="rounded-lg border border-ink-100 bg-ink-50/40 px-3 py-2">
+            <summary className="cursor-pointer text-xs font-medium text-ink-500">더 보기 (선택)</summary>
+            <div className="mt-3 space-y-3 text-sm">
+              {tags.length ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {tags.map((tag) => (
+                    <span key={tag} className="chip bg-white text-ink-600 ring-1 ring-inset ring-ink-200">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              {summaryExtra ? (
+                <section aria-label="한 줄 요약">
+                  <Sub className="text-xs font-semibold text-ink-500">한 줄 요약</Sub>
+                  <div className="mt-1">
+                    <Markdown text={summaryExtra} />
+                  </div>
+                </section>
+              ) : null}
+              {recipe.situation ? (
+                <section aria-label="어떤 상황이었나요?">
+                  <Sub className="text-xs font-semibold text-ink-500">어떤 상황이었나요?</Sub>
+                  <div className="mt-1">
+                    <Markdown text={recipe.situation} />
+                  </div>
+                </section>
+              ) : null}
+              {recipe.reference ? (
+                <section aria-label="참고 코드 또는 설정">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <Sub className="text-xs font-semibold text-ink-500">참고 (개발자용)</Sub>
+                    <CopyButton
+                      text={toPlainCopy(recipe.reference)}
+                      label="참고 코드 복사"
+                      copiedLabel="복사됨"
+                      className="rounded-md border border-ink-200 bg-white px-2 py-0.5 text-[11px] font-medium text-ink-600 hover:bg-ink-50"
+                    />
+                  </div>
+                  <div className="mt-1">
+                    <Markdown text={recipe.reference} />
+                  </div>
+                </section>
+              ) : null}
+            </div>
+          </details>
         ) : null}
       </div>
     </article>

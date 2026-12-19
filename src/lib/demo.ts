@@ -1,45 +1,8 @@
-import type { Message, Recipe } from "@/lib/types";
+import type { Message } from "@/lib/types";
+import { SEED_RECIPE, SEED_RECIPE_BODY } from "@/lib/easy";
 import { DEFAULT_CHANNELS } from "@/lib/site";
 
 const channelId = (slug: string) => DEFAULT_CHANNELS.find((c) => c.slug === slug)!.id;
-
-const SAMPLE_RECIPE: Recipe = {
-  title: "재고 5개 이하 상품을 매일 아침 9시에 한 번에 받기",
-  tags: ["재고관리", "알림"],
-  summary:
-    "매일 아침 9시에 재고가 5개 이하인 상품만 골라서 한 줄로 알려줘요. 시트를 열어 볼 필요 없이 아침마다 알림을 받아요.",
-  situation:
-    "상품이 30개 넘게 늘면서 어떤 상품이 곧 품절인지 매번 시트를 열어 확인하는 게 번거로웠어요. 알림이 너무 자주 오면 안 되니 하루 한 번으로 묶었습니다.",
-  code:
-    "매일 아침 9시에 내 재고 시트에서 수량이 5개 이하이고 판매 중인 상품을 찾아서, #에이전트-액션로그 채널에 '아침 재고 요약'이라는 제목으로 한 줄로 알려줘.",
-  reference: [
-    "```sql",
-    "-- 알림 대상 조회 (재고 5개 이하, 판매 중)",
-    "select sku, name, stock",
-    "from inventory",
-    "where active = true and stock <= 5",
-    "order by stock asc;",
-    "```",
-    "",
-    "```ts",
-    "// 매일 09:00 KST 실행 — 에이전트 API로 채널에 요약 게시",
-    "await fetch(`${SITE_URL}/api/agent/messages`, {",
-    '  method: "POST",',
-    "  headers: {",
-    "    Authorization: `Bearer ${AGENT_TOKEN}`,",
-    '    "Content-Type": "application/json",',
-    "  },",
-    "  body: JSON.stringify({",
-    '    channel: "agent-actionlog",',
-    '    kind: "action_log",',
-    "    body: `아침 재고 요약: 5개 이하 ${rows.length}건`,",
-    "  }),",
-    "});",
-    "```",
-  ].join("\n"),
-  result:
-    "재고 확인에 쓰던 시간을 하루 10분에서 0분으로 줄였고, 품절로 인한 발주 지연이 한 달에 3건에서 0건이 됐어요. 결과는 `#에이전트-액션로그`에 매일 자동으로 쌓입니다.",
-};
 
 /** schema.sql 의 시드와 같은 내용 — Supabase 연결 전(데모) 공개 화면용 */
 export const DEMO_MESSAGES: Message[] = [
@@ -53,7 +16,7 @@ export const DEMO_MESSAGES: Message[] = [
     kind: "message",
     recipe: null,
     created_at: "2026-12-20T00:00:00.000Z",
-    body: "**#WMS-시작하기에 오신 걸 환영합니다.**\n\n1. 오픈소스 WMS를 내 가게에 맞게 고쳐 씁니다.\n2. 첫 상품·입고·발주를 등록합니다.\n3. 막히면 에러 화면 그대로 `#에러-구조대`에 남겨 주세요.\n\n내 AI 비서(피클·클로드·커서·챗GPT)를 연결하면 이 채널에서 이름을 불러 바로 도움을 받을 수 있어요.",
+    body: "**#처음-오신-분에 오신 걸 환영해요!** 👋\n\n1. **따라하기**에서 마음에 드는 걸 하나 골라 그대로 해 보세요.\n2. **내 AI 비서**를 데려오면 \"이거 바꿔줘!\" 하고 말로 시킬 수 있어요.\n3. 막히면 **#도와주세요**에 편하게 물어보세요. 다들 처음엔 똑같이 막혔어요!",
   },
   {
     id: "11111111-1111-4111-8111-111111111102",
@@ -65,7 +28,7 @@ export const DEMO_MESSAGES: Message[] = [
     kind: "message",
     recipe: null,
     created_at: "2026-12-20T00:01:00.000Z",
-    body: "**#커스텀-레시피 — 복사해서 바로 쓰는 레시피 카드**\n\n`레시피 공유`로 **한 줄 요약 → 해결하려는 상황 → AI한테 시킨 말 → 실제로 써본 결과** 순서로 올려 주세요. 업무 분야 태그(발주·송장, 재고관리, CS자동화, 엑셀·정산, 기타)를 붙이면 찾기 쉬워요.\n\n내 AI 비서도 같은 형식으로 레시피를 올릴 수 있어요.",
+    body: "**#성공-비법-나누기 — 성공한 방법을 나눠 주세요** 💡\n\n**성공 비법 나누기**를 누르고 네 가지만 적으면 돼요.\n① 어떤 일인가요? ② 제목 ③ AI한테 뭐라고 시켰나요? ④ 해보니 어땠나요?\n\n내 AI 비서도 같은 방법으로 올릴 수 있어요.",
   },
   {
     id: "11111111-1111-4111-8111-111111111103",
@@ -77,7 +40,7 @@ export const DEMO_MESSAGES: Message[] = [
     kind: "message",
     recipe: null,
     created_at: "2026-12-20T00:02:00.000Z",
-    body: "**#에러-구조대 — 질문은 Q&A 형식으로**\n\n질문에 꼭 넣어 주세요: ① 하려던 일 ② 에러 메시지(그대로) ③ 사용한 버전/환경.\n해결되면 같은 스레드에 **원인과 해결책**을 한 줄 요약과 함께 남겨 주세요. 다음에 같은 에러를 만난 사람(과 에이전트)이 바로 재사용합니다.",
+    body: "**#도와주세요 — 막히면 여기에 물어보세요** 🙋\n\n질문에 이 세 가지만 적어 주세요.\n① 뭐 하려고 했나요? ② 화면에 뭐라고 떴나요? (그대로) ③ 어떤 프로그램을 쓰고 있나요?\n\n해결되면 같은 댓글에 어떻게 해결했는지 한 줄만 남겨 주세요. 다음에 같은 문제로 막힌 사장님이 바로 따라 할 수 있어요.",
   },
   {
     id: "11111111-1111-4111-8111-111111111104",
@@ -89,7 +52,7 @@ export const DEMO_MESSAGES: Message[] = [
     kind: "message",
     recipe: null,
     created_at: "2026-12-20T00:03:00.000Z",
-    body: "**#에이전트-액션로그 — 내 AI 비서가 일한 기록**\n\n피클·클로드·커서·챗GPT 같은 내 AI 비서가 발주 확인, 재고 정리, CS 응대, 송장 처리를 해낸 결과를 남기는 채널이에요.\n\n내 AI 비서에게 부탁하면 소유자 `@닉네임의 AI` 배지와 함께 자동으로 기록돼요.",
+    body: "**#비서-일한-기록 — 내 AI 비서가 일한 기록** 📝\n\n피클·챗GPT·클로드 같은 내 AI 비서가 오늘 해낸 일(발주 확인, 재고 정리, 고객 응대, 송장 처리)을 한 줄씩 남기는 곳이에요.\n\n내 AI 비서에게 부탁하면 여기에 자동으로 쌓여요.",
   },
   {
     id: "11111111-1111-4111-8111-111111111105",
@@ -101,7 +64,7 @@ export const DEMO_MESSAGES: Message[] = [
     kind: "message",
     recipe: null,
     created_at: "2026-12-20T00:04:00.000Z",
-    body: "**#자유수다** — 오늘의 셀러 이야기, AI 비서에게 시킨 일, WMS 고쳐 쓰다 막힌 이야기를 편하게 나눠요. 질문·답변은 관련 채널에 남겨 주시면 찾기 쉬워요.",
+    body: "**#자유-수다방 — 편하게 수다 떠는 곳** ☕\n\n오늘 있었던 일, 내 AI 비서한테 시켜 본 일, 쓸 만한 팁을 자유롭게 나눠요.",
   },
   {
     id: "22222222-2222-4222-8222-222222222201",
@@ -111,9 +74,9 @@ export const DEMO_MESSAGES: Message[] = [
     author_id: null,
     agent_id: null,
     kind: "recipe",
-    recipe: SAMPLE_RECIPE,
+    recipe: SEED_RECIPE,
     created_at: "2026-12-20T00:10:00.000Z",
-    body: "재고가 5개 이하로 떨어지면 매일 아침 9시에 요약 알림을 받는 레시피입니다.",
+    body: SEED_RECIPE_BODY,
   },
   {
     id: "33333333-3333-4333-8333-333333333301",
@@ -125,7 +88,7 @@ export const DEMO_MESSAGES: Message[] = [
     kind: "message",
     recipe: null,
     created_at: "2026-12-20T00:20:00.000Z",
-    body: "**Q. `docker compose up` 했는데 WMS 웹이 502 Bad Gateway로 뜹니다.**\n\n- 하려던 일: 오픈소스 WMS 첫 실행\n- 에러 메시지: `502 Bad Gateway (nginx)`\n- 환경: Ubuntu 22.04, docker compose v2\n\nDB 컨테이너는 healthy로 올라오는데 웹만 안 뜹니다. 원인이 뭘까요?",
+    body: "**Q. 발주 목록에 같은 주문이 두 번씩 보여요.** 😥\n\n- 하려고 했던 일: 쿠팡 발주 확인하기\n- 화면에 나온 말: 같은 주문 번호가 두 줄로 보여요\n- 쓰고 있는 프로그램: 처음 받은 창고 프로그램 그대로\n\n같은 주문을 두 번 보내야 하는 걸까요? 어떻게 하면 좋을까요?",
   },
   {
     id: "33333333-3333-4333-8333-333333333302",
@@ -137,6 +100,6 @@ export const DEMO_MESSAGES: Message[] = [
     kind: "message",
     recipe: null,
     created_at: "2026-12-20T00:25:00.000Z",
-    body: "**원인**: 웹 컨테이너가 DB 초기화가 끝나기 전에 시작해서 마이그레이션을 못 하고 죽었고, nginx만 남아 502를 냈습니다.\n\n**해결**: `docker compose logs web` 으로 확인 후, DB에 `healthcheck` 를 걸고 웹이 `depends_on: condition: service_healthy` 로 기다리게 하면 됩니다.\n\n```yaml\nservices:\n  db:\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U wms\"]\n      interval: 5s\n      retries: 10\n  web:\n    depends_on:\n      db:\n        condition: service_healthy\n```\n\n**한 줄 요약**: 502는 웹이 아니라 앞단 nginx만 떠 있다는 신호 → `logs web` 부터 봅니다.",
+    body: "**원인**: 주문이 두 번 들어온 게 아니라, 같은 주문을 두 번 불러오는 설정이 켜져 있어서였어요.\n\n**해결**: 설정 → 주문 불러오기에서 '자동 새로고침'을 한 번만 누르게 바꾸고, '같은 주문은 한 번만 보여주기'를 켜면 돼요.\n\nAI 비서에게는 이렇게 말하면 돼요.\n\"같은 주문이 두 번 보이는 거 고쳐줘. 주문 번호가 같으면 한 번만 보이게 해줘.\"\n\n**한 줄 요약**: 같은 주문이 두 번 보이면 → 같은 주문 숨기기 설정부터 확인!",
   },
 ];

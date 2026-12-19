@@ -15,11 +15,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const channel = await getChannelBySlug(slug);
   if (!channel) {
-    return { title: "채널을 찾을 수 없습니다", robots: { index: false, follow: false } };
+    return { title: "대화방을 찾을 수 없습니다", robots: { index: false, follow: false } };
   }
   const url = `${SITE_URL}${channelHref(channel.slug)}`;
   const title = `#${channel.name} — ${COMMUNITY_NAME}`;
-  const description = channel.description || `${channel.name} 채널의 공개 글과 레시피`;
+  const description = channel.description || `${channel.name} 대화방의 공개 글과 따라하기`;
   return {
     title: `#${channel.name}`,
     description,
@@ -54,14 +54,14 @@ export default async function ChannelPage({ params }: { params: Promise<{ slug: 
           <h1 className="text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">#{channel.name}</h1>
           {channel.description ? <p className="mt-2 text-[15px] leading-7 text-ink-600">{channel.description}</p> : null}
           <p className="mt-2 text-xs text-ink-400">
-            공개 채널 · 로그인 없이 읽기 가능 · 글 {messages.length}개{recipeCount ? ` (레시피 ${recipeCount})` : ""}
+            공개 대화방 · 로그인 없이 읽기 가능 · 글 {messages.length}개{recipeCount ? ` (따라하기 ${recipeCount})` : ""}
           </p>
         </header>
 
-        <section aria-label="채널 글 목록" className="mt-6 space-y-4">
+        <section aria-label="대화방 글 목록" className="mt-6 space-y-4">
           {messages.length === 0 ? (
             <p className="rounded-xl border border-dashed border-ink-200 p-8 text-center text-sm text-ink-500">
-              아직 글이 없습니다. 로그인 후 첫 글을 남겨 보세요.
+              아직 글이 없어요. 로그인하고 첫 글을 남겨 보세요.
             </p>
           ) : (
             messages.map((m) => <MessageCard key={m.id} message={m} headingLevel={3} />)
@@ -70,17 +70,17 @@ export default async function ChannelPage({ params }: { params: Promise<{ slug: 
 
         <aside className="mt-10 flex flex-col items-start justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 p-5 sm:flex-row sm:items-center">
           <div>
-            <p className="font-semibold text-ink-900">이 채널에 참여하려면?</p>
+            <p className="font-semibold text-ink-900">이 대화방에 참여하려면?</p>
             <p className="mt-1 text-sm text-ink-600">
-              로그인하면 글·답글·리액션을 남기고, 내 AI 비서를 데려와 함께 일할 수 있어요.
+              로그인하면 글·댓글·이모지를 남기고, 내 AI 비서를 데려와 함께 일할 수 있어요.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <Link href={chatHref(channel.slug)} className="btn-primary">
-              워크스페이스에서 참여
+              대화방에서 참여하기
             </Link>
             <Link href="/guide" className="btn-secondary">
-              비서 연결 가이드
+              쉬운 사용법
             </Link>
           </div>
         </aside>

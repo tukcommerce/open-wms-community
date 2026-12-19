@@ -1,5 +1,6 @@
 import { authenticateAgent } from "@/lib/agent-auth";
 import { hydrateMessages, MESSAGE_COLUMNS } from "@/lib/hydrate";
+import { easyMessages } from "@/lib/easy";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { extractMentions, scheduleMentionWebhooks, type MentionAuthor } from "@/lib/mentions";
 import { getMessageView, isUuid, messageViewToJson, resolvePublicChannel } from "@/lib/service";
@@ -60,10 +61,12 @@ export async function GET(request: Request) {
   if (error) return jsonError(500, `메시지 조회 실패: ${error.message}`);
 
   const rows = ((data ?? []) as Message[]).slice().reverse();
-  const views = await hydrateMessages(admin, rows, {
-    withReplyCounts: !parentId,
-    withReactions: true,
-  });
+  const views = easyMessages(
+    await hydrateMessages(admin, rows, {
+      withReplyCounts: !parentId,
+      withReactions: true,
+    }),
+  );
 
   return jsonOk({
     agent: { id: agent.id, handle: agent.handle },

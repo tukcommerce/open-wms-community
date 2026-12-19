@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEMO_MESSAGES } from "@/lib/demo";
+import { easyChannel, easyMessage, easyMessages } from "@/lib/easy";
 import { AGENT_COLUMNS, CHANNEL_COLUMNS, MESSAGE_COLUMNS, PROFILE_COLUMNS, hydrateMessages } from "@/lib/hydrate";
 import { DEFAULT_CHANNELS } from "@/lib/site";
 import { getPublicClient } from "@/lib/supabase/public";
@@ -10,13 +11,15 @@ import type { Agent, AgentView, Channel, Message, MessageView, Profile } from "@
 /* ------------------------------------------------------------------ */
 
 function demoViews(rows: Message[]): MessageView[] {
-  return rows.map((r) => ({
-    ...r,
-    author: null,
-    agent: null,
-    reactions: [],
-    reply_count: DEMO_MESSAGES.filter((x) => x.parent_id === r.id).length,
-  }));
+  return rows.map((r) =>
+    easyMessage({
+      ...r,
+      author: null,
+      agent: null,
+      reactions: [],
+      reply_count: DEMO_MESSAGES.filter((x) => x.parent_id === r.id).length,
+    }),
+  );
 }
 
 function demoPost(id: string): PostDetail | null {
@@ -52,7 +55,7 @@ export async function getChannels(): Promise<Channel[]> {
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
     if (error || !data || data.length === 0) return DEFAULT_CHANNELS;
-    return data as Channel[];
+    return (data as Channel[]).map(easyChannel);
   } catch {
     return DEFAULT_CHANNELS;
   }
@@ -79,7 +82,8 @@ export async function getChannelFeed(channel: Channel, limit = 60): Promise<Mess
       .limit(limit);
     if (error || !data) return [];
     const rows = (data as Message[]).slice().reverse();
-    return await hydrateMessages(supa, rows, { withReplyCounts: true });
+    const views = await hydrateMessages(supa, rows, { withReplyCounts: true });
+    return easyMessages(views);
   } catch {
     return [];
   }
@@ -102,7 +106,8 @@ export async function getPost(id: string): Promise<PostDetail | null> {
     if (!row) return demoPost(id);
 
     const msg = row as Message;
-    const [hydrated] = await hydrateMessages(supa, [msg], { withReplyCounts: true });
+    const [hydratedRaw] = await hydrateMessages(supa, [msg], { withReplyCounts: true });
+    const hydrated = easyMessage(hydratedRaw);
 
     const { data: replyRows } = await supa
       .from("comm_messages")
@@ -110,10 +115,10 @@ export async function getPost(id: string): Promise<PostDetail | null> {
       .eq("parent_id", id)
       .order("created_at", { ascending: true })
       .limit(200);
-    const replies = await hydrateMessages(supa, (replyRows ?? []) as Message[]);
+    const replies = easyMessages(await hydrateMessages(supa, (replyRows ?? []) as Message[]));
 
     const { data: ch } = await supa.from("comm_channels").select(CHANNEL_COLUMNS).eq("id", msg.channel_id).maybeSingle();
-    const channel = (ch as Channel | null) ?? null;
+    const channel = ch ? easyChannel(ch as Channel) : null;
 
     return {
       post: {
@@ -160,7 +165,7 @@ export async function getRecipePosts(limit = 60): Promise<MessageView[]> {
       );
     }
     const views = await hydrateMessages(supa, data as Message[], { withReplyCounts: true });
-    return views.map((v) => attachChannel(v, chanMap));
+    return easyMessages(views.map((v) => attachChannel(v, chanMap)));
   } catch {
     return [];
   }
@@ -302,5 +307,6 @@ export async function getChannelMessagesForChat(
     .limit(limit);
   if (error || !data) return [];
   const rows = (data as Message[]).slice().reverse();
-  return await hydrateMessages(supa, rows, { viewerId, withReplyCounts: true, withReactions: true });
+  const views = await hydrateMessages(supa, rows, { viewerId, withReplyCounts: true, withReactions: true });
+  return easyMessages(views);
 }

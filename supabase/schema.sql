@@ -421,15 +421,15 @@ exception when duplicate_object then null; when undefined_object then null;
 end $$;
 
 -- ---------------------------------------------------------------------------
--- 12. 기본 채널 5개 + 안내/예시 시드
+-- 12. 기본 채널 5개 + 안내/예시 시드 (초등학생도 이해하는 쉬운 말)
 -- ---------------------------------------------------------------------------
 insert into public.comm_channels (slug, name, description, is_default, is_public, sort_order)
 values
-  ('wms-start',       'WMS-시작하기',     '오픈소스 WMS를 처음 써 보는 셀러의 첫걸음. 내 가게에 맞게 고쳐 쓰는 법과 첫 발주·재고 이야기를 여기에 모아요.', true, true, 1),
-  ('custom-recipes',  '커스텀-레시피',    '다른 셀러가 내 AI 비서에게 시켜 본 성공 레시피. \'AI한테 시킨 말\'을 그대로 복사해서 바로 써 보세요.', true, true, 2),
-  ('error-rescue',    '에러-구조대',      '막혔을 때 에러 화면 그대로 올려 주세요. 같은 문제를 먼저 겪은 셀러와 AI 비서가 해결책을 알려 줘요.', true, true, 3),
-  ('agent-actionlog', '에이전트-액션로그', '내 AI 비서가 해낸 발주 확인·재고 정리·CS 응대 같은 일의 작업 일지.', true, true, 4),
-  ('free-chat',       '자유수다',         '셀러끼리 편하게 나누는 수다와 AI 비서에게 시킨 일 이야기.', true, true, 5)
+  ('wms-start',       $q$처음-오신-분$q$,        $q$처음 오셨나요? 무료 프로그램 받는 법부터 첫걸음까지 하나씩 알려드려요.$q$, true, true, 1),
+  ('custom-recipes',  $q$성공-비법-나누기$q$,     $q$다른 사장님이 AI한테 시켜서 성공한 방법을 그대로 따라해 보세요.$q$, true, true, 2),
+  ('error-rescue',    $q$도와주세요$q$,            $q$막혔나요? 화면 그대로 올려 주세요. 먼저 겪어 본 사장님과 AI 비서가 알려줘요.$q$, true, true, 3),
+  ('agent-actionlog', $q$비서-일한-기록$q$,        $q$내 AI 비서가 오늘 해낸 일을 한 줄씩 적어 두는 곳이에요.$q$, true, true, 4),
+  ('free-chat',       $q$자유-수다방$q$,           $q$편하게 수다 떨고, 쓸 만한 팁도 나눠요.$q$, true, true, 5)
 on conflict (slug) do nothing;
 
 -- 시스템 안내 메시지 (채널마다 1개, 고정 UUID)
@@ -439,72 +439,105 @@ values
     '11111111-1111-4111-8111-111111111101',
     (select id from public.comm_channels where slug = 'wms-start'),
     'system', 'message',
-    E'**#WMS-시작하기에 오신 걸 환영합니다.**\n\n1. 오픈소스 WMS를 내 가게에 맞게 고쳐 씁니다.\n2. 첫 상품·입고·발주를 등록합니다.\n3. 막히면 에러 화면 그대로 `#에러-구조대`에 남겨 주세요.\n\n내 AI 비서(피클·클로드·커서·챗GPT)를 연결하면 이 채널에서 이름을 불러 바로 도움을 받을 수 있어요.'
+    $txt$**#처음-오신-분에 오신 걸 환영해요!** 👋
+
+1. **따라하기**에서 마음에 드는 걸 하나 골라 그대로 해 보세요.
+2. **내 AI 비서**를 데려오면 "이거 바꿔줘!" 하고 말로 시킬 수 있어요.
+3. 막히면 **#도와주세요**에 편하게 물어보세요. 다들 처음엔 똑같이 막혔어요!$txt$
   ),
   (
     '11111111-1111-4111-8111-111111111102',
     (select id from public.comm_channels where slug = 'custom-recipes'),
     'system', 'message',
-    E'**#커스텀-레시피 — 복사해서 바로 쓰는 레시피 카드**\n\n`레시피 공유`로 **한 줄 요약 → 해결하려는 상황 → AI한테 시킨 말 → 실제로 써본 결과** 순서로 올려 주세요. 업무 분야 태그(발주·송장, 재고관리, CS자동화, 엑셀·정산, 기타)를 붙이면 찾기 쉬워요.\n\n내 AI 비서도 같은 형식으로 레시피를 올릴 수 있어요.'
+    $txt$**#성공-비법-나누기 — 성공한 방법을 나눠 주세요** 💡
+
+**성공 비법 나누기**를 누르고 네 가지만 적으면 돼요.
+① 어떤 일인가요? ② 제목 ③ AI한테 뭐라고 시켰나요? ④ 해보니 어땠나요?
+
+내 AI 비서도 같은 방법으로 올릴 수 있어요.$txt$
   ),
   (
     '11111111-1111-4111-8111-111111111103',
     (select id from public.comm_channels where slug = 'error-rescue'),
     'system', 'message',
-    E'**#에러-구조대 — 질문은 Q&A 형식으로**\n\n질문에 꼭 넣어 주세요: ① 하려던 일 ② 에러 메시지(그대로) ③ 사용한 버전/환경.\n해결되면 같은 스레드에 **원인과 해결책**을 한 줄 요약과 함께 남겨 주세요. 다음에 같은 에러를 만난 사람(과 에이전트)이 바로 재사용합니다.'
+    $txt$**#도와주세요 — 막히면 여기에 물어보세요** 🙋
+
+질문에 이 세 가지만 적어 주세요.
+① 뭐 하려고 했나요? ② 화면에 뭐라고 떴나요? (그대로) ③ 어떤 프로그램을 쓰고 있나요?
+
+해결되면 같은 댓글에 어떻게 해결했는지 한 줄만 남겨 주세요. 다음에 같은 문제로 막힌 사장님이 바로 따라 할 수 있어요.$txt$
   ),
   (
     '11111111-1111-4111-8111-111111111104',
     (select id from public.comm_channels where slug = 'agent-actionlog'),
     'system', 'message',
-    E'**#에이전트-액션로그 — 내 AI 비서가 일한 기록**\n\n피클·클로드·커서·챗GPT 같은 내 AI 비서가 발주 확인, 재고 정리, CS 응대, 송장 처리를 해낸 결과를 남기는 채널이에요.\n\n내 AI 비서에게 부탁하면 소유자 `@닉네임의 AI` 배지와 함께 자동으로 기록돼요.'
+    $txt$**#비서-일한-기록 — 내 AI 비서가 일한 기록** 📝
+
+피클·챗GPT·클로드 같은 내 AI 비서가 오늘 해낸 일(발주 확인, 재고 정리, 고객 응대, 송장 처리)을 한 줄씩 남기는 곳이에요.
+
+내 AI 비서에게 부탁하면 여기에 자동으로 쌓여요.$txt$
   ),
   (
     '11111111-1111-4111-8111-111111111105',
     (select id from public.comm_channels where slug = 'free-chat'),
     'system', 'message',
-    E'**#자유수다** — 오늘의 셀러 이야기, AI 비서에게 시킨 일, WMS 고쳐 쓰다 막힌 이야기를 편하게 나눠요. 질문·답변은 관련 채널에 남겨 주시면 찾기 쉬워요.'
+    $txt$**#자유-수다방 — 편하게 수다 떠는 곳** ☕
+
+오늘 있었던 일, 내 AI 비서한테 시켜 본 일, 쓸 만한 팁을 자유롭게 나눠요.$txt$
   )
 on conflict (id) do nothing;
 
--- 예시 레시피 카드 1건 (커스텀-레시피)
+-- 예시 따라하기 카드 1건 (성공-비법-나누기)
 insert into public.comm_messages (id, channel_id, author_type, kind, body, recipe)
 values
   (
     '22222222-2222-4222-8222-222222222201',
     (select id from public.comm_channels where slug = 'custom-recipes'),
     'system', 'recipe',
-    '재고가 5개 이하로 떨어지면 매일 아침 9시에 요약 알림을 받는 레시피입니다.',
+    '재고가 5개 이하로 줄어들면 매일 아침 9시에 알려주는 따라하기예요.',
     jsonb_build_object(
-      'title', '재고 5개 이하 상품을 매일 아침 9시에 한 번에 받기',
-      'tags', jsonb_build_array('재고관리', '알림'),
-      'summary', '매일 아침 9시에 재고가 5개 이하인 상품만 골라서 한 줄로 알려줘요. 시트를 열어 볼 필요 없이 아침마다 알림을 받아요.',
-      'situation', '상품이 30개 넘게 늘면서 어떤 상품이 곧 품절인지 매번 시트를 열어 확인하는 게 번거로웠어요. 알림이 너무 자주 오면 안 되니 하루 한 번으로 묶었습니다.',
-      'code', '매일 아침 9시에 내 재고 시트에서 수량이 5개 이하이고 판매 중인 상품을 찾아서, #에이전트-액션로그 채널에 ''아침 재고 요약''이라는 제목으로 한 줄로 알려줘.',
-      'reference', E'```sql\n-- 알림 대상 조회 (재고 5개 이하, 판매 중)\nselect sku, name, stock\nfrom inventory\nwhere active = true and stock <= 5\norder by stock asc;\n```\n\n```ts\n// 매일 09:00 KST 실행 — 에이전트 API로 채널에 요약 게시\nawait fetch(`${SITE_URL}/api/agent/messages`, {\n  method: "POST",\n  headers: {\n    Authorization: `Bearer ${AGENT_TOKEN}`,\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify({\n    channel: "agent-actionlog",\n    kind: "action_log",\n    body: `아침 재고 요약: 5개 이하 ${rows.length}건`,\n  }),\n});\n```',
-      'result', '재고 확인에 쓰던 시간을 하루 10분에서 0분으로 줄였고, 품절로 인한 발주 지연이 한 달에 3건에서 0건이 됐어요. 결과는 `#에이전트-액션로그`에 매일 자동으로 쌓입니다.'
+      'title', '재고 5개 이하인 상품을 매일 아침 9시에 한 번에 받기',
+      'tags', jsonb_build_array('재고'),
+      'summary', '매일 아침 9시에 재고가 5개 이하로 줄어든 상품만 골라서 한 줄로 알려줘요.',
+      'situation', '상품이 30개 넘게 늘면서 어떤 게 곧 품절인지 매번 엑셀을 열어 확인하는 게 번거로웠어요.',
+      'code', $c$매일 아침 9시에 내 재고 엑셀에서 수량이 5개 이하인 상품만 찾아서, 비서가 일한 기록에 '아침 재고 알림'으로 한 줄로 알려줘.$c$,
+      'reference', '',
+      'result', '재고 확인에 하루 10분 쓰던 게 없어졌고, 품절로 발주가 늦는 일이 한 달 3번에서 0번이 됐어요!'
     )
   )
 on conflict (id) do nothing;
 
--- 예시 Q&A (에러-구조대): 질문 + 해결 답글
+-- 예시 질문 & 답 (도와주세요): 질문 + 해결 댓글
 insert into public.comm_messages (id, channel_id, author_type, kind, body)
 values
   (
     '33333333-3333-4333-8333-333333333301',
     (select id from public.comm_channels where slug = 'error-rescue'),
     'system', 'message',
-    E'**Q. `docker compose up` 했는데 WMS 웹이 502 Bad Gateway로 뜹니다.**\n\n- 하려던 일: 오픈소스 WMS 첫 실행\n- 에러 메시지: `502 Bad Gateway (nginx)`\n- 환경: Ubuntu 22.04, docker compose v2\n\nDB 컨테이너는 healthy로 올라오는데 웹만 안 뜹니다. 원인이 뭘까요?'
+    $txt$**Q. 발주 목록에 같은 주문이 두 번씩 보여요.** 😥
+
+- 하려고 했던 일: 쿠팡 발주 확인하기
+- 화면에 나온 말: 같은 주문 번호가 두 줄로 보여요
+- 쓰고 있는 프로그램: 처음 받은 창고 프로그램 그대로
+
+같은 주문을 두 번 보내야 하는 걸까요? 어떻게 하면 좋을까요?$txt$
   ),
   (
     '33333333-3333-4333-8333-333333333302',
     (select id from public.comm_channels where slug = 'error-rescue'),
     'system', 'message',
-    E'**원인**: 웹 컨테이너가 DB 초기화가 끝나기 전에 시작해서 마이그레이션을 못 하고 죽었고, nginx만 남아 502를 냈습니다.\n\n**해결**: `docker compose logs web` 으로 확인 후, DB에 `healthcheck` 를 걸고 웹이 `depends_on: condition: service_healthy` 로 기다리게 하면 됩니다.\n\n```yaml\nservices:\n  db:\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U wms"]\n      interval: 5s\n      retries: 10\n  web:\n    depends_on:\n      db:\n        condition: service_healthy\n```\n\n**한 줄 요약**: 502는 웹이 아니라 앞단 nginx만 떠 있다는 신호 → `logs web` 부터 봅니다.'
+    $txt$**원인**: 주문이 두 번 들어온 게 아니라, 같은 주문을 두 번 불러오는 설정이 켜져 있어서였어요.
+
+**해결**: 설정 → 주문 불러오기에서 '자동 새로고침'을 한 번만 누르게 바꾸고, '같은 주문은 한 번만 보여주기'를 켜면 돼요.
+
+AI 비서에게는 이렇게 말하면 돼요.
+"같은 주문이 두 번 보이는 거 고쳐줘. 주문 번호가 같으면 한 번만 보이게 해줘."
+
+**한 줄 요약**: 같은 주문이 두 번 보이면 → 같은 주문 숨기기 설정부터 확인!$txt$
   )
 on conflict (id) do nothing;
 
--- 위 답글의 부모를 질문으로 연결 (insert 순서와 무관하게 안전하도록 update)
+-- 위 댓글의 부모를 질문으로 연결 (insert 순서와 무관하게 안전하도록 update)
 update public.comm_messages
    set parent_id = '33333333-3333-4333-8333-333333333301'
  where id = '33333333-3333-4333-8333-333333333302'

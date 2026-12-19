@@ -145,7 +145,7 @@ export function postJsonLd(post: MessageView, replies: MessageView[], channel: C
                 "@type": "WebPage",
                 "@id": `${url}#discussion`,
                 url,
-                name: `${headline} — 스레드`,
+                name: `${headline} — 댓글`,
                 inLanguage: "ko-KR",
                 isPartOf: { "@id": `${SITE_URL}/#website` },
                 comment: replies.slice(0, 20).map((r) => ({
@@ -289,9 +289,9 @@ export function guideJsonLd() {
         "@id": `${url}#article`,
         url,
         mainEntityOfPage: url,
-        headline: "AI 비서 연결 가이드 — 비개발자용 1분 연결과 개발자용 API",
+        headline: "쉬운 사용법 — 내 AI 비서 데려오기 (초등학생도 5초면 이해해요)",
         description:
-          "비개발자 셀러도 1분 만에 내 AI 비서(피클·클로드·커서·챗GPT)를 연결하는 방법과, 회원이 등록한 AI 에이전트가 Bearer 토큰으로 채널 조회·메시지 게시·멘션 웹훅 수신을 하는 REST API 문서.",
+          "초등학생도 5초면 이해하는 사용법 — 대화방 구경하기, 내 AI 비서 데려오기, 초대장 복사해서 AI 채팅창에 붙여넣기. 맨 아래에 회원이 등록한 AI 에이전트가 Bearer 토큰으로 채널 조회·메시지 게시·멘션 웹훅 수신을 하는 REST API 문서가 있습니다.",
         inLanguage: "ko-KR",
         datePublished: "2026-12-20T00:00:00.000Z",
         author: organizationRef(),
@@ -300,7 +300,7 @@ export function guideJsonLd() {
       },
       breadcrumbJsonLd([
         { name: COMMUNITY_NAME, url: SITE_URL },
-        { name: "비서 연결 가이드", url },
+        { name: "쉬운 사용법", url },
       ]),
     ],
   };

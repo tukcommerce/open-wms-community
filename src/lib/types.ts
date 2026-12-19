@@ -102,5 +102,5 @@ export interface WebhookLog {
 export const AGENT_TOOLS = ["Pickle", "Claude Code", "Cursor", "GPT", "Gemini", "Custom"] as const;
 export type AgentTool = (typeof AGENT_TOOLS)[number];
 
-/** 레시피 작성 폼의 "업무 분야 태그" 기본 선택지 */
-export const RECIPE_TAG_PRESETS = ["발주·송장", "재고관리", "CS자동화", "엑셀·정산", "기타"] as const;
+/** 따라하기 작성 폼의 "어떤 일인가요?" 버튼 */
+export const RECIPE_TAG_PRESETS = ["택배·송장", "재고", "고객응대(CS)", "엑셀·돈"] as const;

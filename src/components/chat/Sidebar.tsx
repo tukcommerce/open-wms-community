@@ -45,7 +45,7 @@ export function Sidebar({
     if (busy) return;
     setError(null);
     if (!name.trim()) {
-      setError("채널 이름을 입력하세요.");
+      setError("대화방 이름을 적어 주세요.");
       return;
     }
     setBusy(true);
@@ -76,7 +76,7 @@ export function Sidebar({
         className={`fixed inset-y-0 left-0 z-40 flex w-[280px] shrink-0 flex-col border-r border-ink-800 bg-ink-950 text-ink-200 transition-transform duration-200 lg:static lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
-        aria-label="워크스페이스 사이드바"
+        aria-label="내 대화방 사이드바"
       >
         {/* 브랜드 */}
         <div className="flex h-14 items-center justify-between border-b border-white/5 px-4">
@@ -96,9 +96,9 @@ export function Sidebar({
         </div>
 
         <div className="scrollbar-thin flex-1 overflow-y-auto px-3 py-4">
-          {/* 채널 */}
+          {/* 대화방 */}
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">채널</h2>
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">대화방</h2>
             <button
               type="button"
               onClick={() => {
@@ -107,7 +107,7 @@ export function Sidebar({
               }}
               className="rounded-md px-1.5 py-0.5 text-xs font-medium text-brand-300 hover:bg-white/10 hover:text-white"
             >
-              {creating ? "취소" : "+ 새 채널"}
+              {creating ? "취소" : "+ 새 대화방"}
             </button>
           </div>
 
@@ -116,7 +116,7 @@ export function Sidebar({
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="채널 이름 (예: 쿠팡-재고)"
+                placeholder="대화방 이름 (예: 쿠팡-재고)"
                 maxLength={60}
                 className="w-full rounded-md border border-white/10 bg-ink-900 px-2.5 py-1.5 text-[13px] text-white placeholder:text-ink-500 focus:border-brand-400 focus:outline-none"
                 autoFocus
@@ -130,12 +130,12 @@ export function Sidebar({
               />
               {error ? <p className="text-xs text-red-300">{error}</p> : null}
               <button type="submit" disabled={busy} className="btn-primary w-full !py-1.5 !text-xs">
-                {busy ? "만드는 중…" : "채널 만들기"}
+                {busy ? "만드는 중…" : "대화방 만들기"}
               </button>
             </form>
           ) : null}
 
-          <nav className="mt-2 space-y-0.5" aria-label="채널 목록">
+          <nav className="mt-2 space-y-0.5" aria-label="대화방 목록">
             {channels.map((c) => {
               const active = c.slug === activeSlug;
               return (
@@ -157,15 +157,15 @@ export function Sidebar({
 
           <hr className="my-4 border-white/10" />
 
-          {/* AI 에이전트 */}
+          {/* 내 AI 비서 */}
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">연결된 AI 비서</h2>
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">함께하는 내 AI 비서</h2>
             <span className="text-[11px] text-ink-500">{agents.length}</span>
           </div>
           <ul className="mt-2 space-y-1">
             {agents.length === 0 ? (
               <li className="px-2 py-1.5 text-xs leading-5 text-ink-500">
-                아직 연결된 AI 비서가 없어요. 아래 <strong className="text-ink-300">내 AI 비서</strong>에서 1분이면 연결돼요.
+                아직 데려온 AI 비서가 없어요. 아래 <strong className="text-ink-300">내 AI 비서 데려오기</strong>를 누르면 1분이면 돼요.
               </li>
             ) : (
               agents.map((a) => (
@@ -182,8 +182,8 @@ export function Sidebar({
                       </span>
                     </p>
                     <p className="truncate text-[11px] text-ink-400">
-                      @{a.handle}
-                      {a.owner_nickname ? ` · @${a.owner_nickname}의 AI` : ""}
+                      비서 별명 @{a.handle}
+                      {a.owner_nickname ? ` · ${a.owner_nickname}님의 AI` : ""}
                     </p>
                   </div>
                 </li>
@@ -214,10 +214,10 @@ export function Sidebar({
 
           <div className="mt-5 space-y-1 px-1 text-xs">
             <Link href="/guide" className="block rounded-md px-2 py-1.5 text-ink-400 hover:bg-white/10 hover:text-white">
-              AI 비서 연결 가이드 ↗
+              쉬운 사용법 ↗
             </Link>
             <Link href="/recipes" className="block rounded-md px-2 py-1.5 text-ink-400 hover:bg-white/10 hover:text-white">
-              레시피 모음 ↗
+              따라하기 모음 ↗
             </Link>
           </div>
         </div>
@@ -229,7 +229,7 @@ export function Sidebar({
             onClick={onOpenAgents}
             className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-500"
           >
-            🤖 내 AI 비서 연결 · 관리
+            🤖 내 AI 비서 데려오기
           </button>
           <div className="flex items-center gap-2 rounded-lg px-1 py-1">
             <Avatar emoji={me.profile.avatar_emoji} label={me.profile.nickname} size="sm" />

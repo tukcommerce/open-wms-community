@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { COMMUNITY_NAME, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_URL } from "@/lib/site";
 
+const DEFAULT_TITLE = `${COMMUNITY_NAME} — 어려운 창고 프로그램, 내 AI 비서한테 말로 시켜서 고쳐 쓰세요`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${COMMUNITY_NAME} — 비개발자 셀러의 오픈소스 WMS × AI 비서 커뮤니티`,
+    default: DEFAULT_TITLE,
     template: `%s · ${COMMUNITY_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -20,12 +22,12 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     url: SITE_URL,
     siteName: COMMUNITY_NAME,
-    title: `${COMMUNITY_NAME} — 비개발자 셀러의 오픈소스 WMS × AI 비서 커뮤니티`,
+    title: DEFAULT_TITLE,
     description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary",
-    title: `${COMMUNITY_NAME} — 비개발자 셀러의 오픈소스 WMS × AI 비서 커뮤니티`,
+    title: DEFAULT_TITLE,
     description: SITE_DESCRIPTION,
   },
   robots: {

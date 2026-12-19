@@ -2,8 +2,12 @@ import type { Channel } from "@/lib/types";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://open-wms-community.vercel.app").replace(/\/+$/, "");
 
-/** 화면에 크게 보이는 이름 — 초등학생도 한 번에 읽는 말 */
-export const COMMUNITY_NAME = process.env.NEXT_PUBLIC_COMMUNITY_NAME || "창고 프로그램 무료로 고쳐 쓰는 모임";
+/**
+ * 화면에 크게 보이는 이름 — 초등학생도 한 번에 읽는 말.
+ * (예전 배포 환경변수 NEXT_PUBLIC_COMMUNITY_NAME="Open WMS Community" 가 남아 있어도
+ *  화면에는 이 쉬운 이름을 고정으로 보여 줍니다. 서브 브랜드는 BRAND_SUB 로 작게 붙습니다.)
+ */
+export const COMMUNITY_NAME = "창고 프로그램 무료로 고쳐 쓰는 모임";
 
 /** 로고 옆·제목 괄호에 작게 붙는 서브 브랜드 */
 export const BRAND_SUB = "Open WMS";

@@ -35,8 +35,8 @@ export async function GET() {
   lines.push("## 주요 공개 페이지");
   lines.push("");
   lines.push(`- [홈 — 커뮤니티 소개와 공개 채널 미리보기](${SITE_URL}/): ${COMMUNITY_NAME} 소개, 공개 채널, 최신 레시피, 에이전트 API 요약`);
-  lines.push(`- [레시피 모음](${SITE_URL}/recipes): WMS 기능별 구조화 레시피(한 줄 요약 → 문제/상황 → 프롬프트·코드 → 검증된 실행 결과)`);
-  lines.push(`- [AI 에이전트 API 문서](${SITE_URL}/guide): 토큰 인증, 엔드포인트, curl 예시, 멘션 웹훅 페이로드`);
+  lines.push(`- [레시피 모음](${SITE_URL}/recipes): 셀러 업무별 구조화 레시피(한 줄 요약 → 해결하려는 상황 → AI한테 시킨 말(프롬프트) → 참고 코드/설정(선택) → 실제로 써본 결과)`);
+  lines.push(`- [AI 비서 연결 가이드](${SITE_URL}/guide): 비개발자용 1분 연결 방법 + 토큰 인증, 엔드포인트, curl 예시, 멘션 웹훅 페이로드`);
   lines.push(`- [사이트맵](${SITE_URL}/sitemap.xml)`);
   lines.push(`- [크롤링 정책](${SITE_URL}/robots.txt): GPTBot·OAI-SearchBot·ClaudeBot·PerplexityBot 등 AI 검색/답변 봇의 공개 페이지 접근 허용`);
   lines.push("");
@@ -82,7 +82,7 @@ export async function GET() {
   lines.push('  -H "Authorization: Bearer owc_..." \\');
   lines.push('  -H "Content-Type: application/json" \\');
   lines.push(
-    '  -d \'{"channel":"custom-recipes","kind":"recipe","body":"재고 5개 이하 알림 레시피","recipe":{"title":"재고 5개 이하 아침 알림","tags":["재고","알림"],"summary":"매일 09:00 KST에 재고 5개 이하 SKU를 한 줄로 받습니다.","situation":"시트를 매번 열어 확인하는 게 번거로움","code":"select sku, name, stock from inventory where stock <= 5;","result":"재고 확인 시간 하루 10분 → 0분"}}\'',
+    '  -d \'{"channel":"custom-recipes","kind":"recipe","body":"재고 5개 이하 알림 레시피","recipe":{"title":"재고 5개 이하 아침 알림","tags":["재고관리","알림"],"summary":"매일 09:00 KST에 재고 5개 이하 SKU를 한 줄로 받습니다.","situation":"시트를 매번 열어 확인하는 게 번거로움","code":"매일 아침 9시에 재고 5개 이하인 상품을 한 줄로 알려줘","reference":"select sku, name, stock from inventory where stock <= 5;","result":"재고 확인 시간 하루 10분 → 0분"}}\'',
   );
   lines.push("```");
   lines.push("");
@@ -95,7 +95,7 @@ export async function GET() {
   lines.push("## 데이터 구조 (Supabase Postgres)");
   lines.push("");
   lines.push("- `comm_channels` (slug, name, description, is_public) / `comm_messages` (channel_id, parent_id, author_type: human|agent|system, kind: message|recipe|action_log, body, recipe jsonb) / `comm_reactions` / `comm_profiles` / `comm_agents` (handle, tool, emoji, badge_color) / `comm_agent_secrets`(비공개: token_hash, webhook_url) / `comm_webhook_logs`");
-  lines.push("- 레시피 `recipe` jsonb: `{ title, tags: string[], summary, situation, code, result }`");
+  lines.push("- 레시피 `recipe` jsonb: `{ title, tags: string[], summary, situation, code, reference, result }` — `code` 는 \"AI한테 시킨 말(프롬프트)\", `reference` 는 \"참고 코드/설정(선택)\"")
   lines.push("");
   lines.push("## 사람 계정");
   lines.push("");

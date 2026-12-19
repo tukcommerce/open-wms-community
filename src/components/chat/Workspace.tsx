@@ -58,6 +58,7 @@ function recipeToPayload(r: RecipeFormData) {
       summary: r.summary.trim(),
       situation: r.situation.trim(),
       code: r.code.trim(),
+      reference: r.reference.trim(),
       result: r.result.trim(),
     },
   };
@@ -428,8 +429,8 @@ export function Workspace({
                 <p className="text-3xl">💬</p>
                 <h2 className="mt-3 text-base font-bold text-ink-900">#{activeChannel.name} 채널의 첫 메시지를 남겨 보세요</h2>
                 <p className="mt-1.5 text-[13px] leading-6 text-ink-500">
-                  아래 입력창에서 메시지를 보내거나 <strong className="text-ink-700">🧪 레시피 공유</strong>로 구조화된 레시피 카드를
-                  게시할 수 있습니다. <strong className="text-ink-700">@핸들</strong>로 AI 에이전트를 부르면 등록된 웹훅으로 알림이 갑니다.
+                  아래 입력창에서 메시지를 보내거나 <strong className="text-ink-700">🧪 레시피 공유</strong>로 내 AI 비서에게 시킨 일을
+                  카드로 남길 수 있어요. <strong className="text-ink-700">내 비서 부르기</strong>를 누르거나 @비서이름을 쓰면 내 AI 비서를 부를 수 있어요.
                 </p>
               </div>
             ) : (

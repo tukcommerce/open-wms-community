@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { AgentView } from "@/lib/types";
+import { RECIPE_TAG_PRESETS, type AgentView } from "@/lib/types";
 
 export interface RecipeFormData {
   title: string;
@@ -9,6 +9,7 @@ export interface RecipeFormData {
   summary: string;
   situation: string;
   code: string;
+  reference: string;
   result: string;
   body: string;
 }
@@ -19,13 +20,21 @@ const EMPTY_RECIPE: RecipeFormData = {
   summary: "",
   situation: "",
   code: "",
+  reference: "",
   result: "",
   body: "",
 };
 
+function splitTags(value: string): string[] {
+  return value
+    .split(/[,\n]/)
+    .map((t) => t.trim().replace(/^#+/, ""))
+    .filter(Boolean);
+}
+
 export function Composer({
   agents,
-  placeholder = "메시지 보내기…  (@핸들로 AI 에이전트를 부를 수 있어요)",
+  placeholder = "메시지 보내기…  (@비서이름으로 내 AI 비서를 부를 수 있어요)",
   compact = false,
   onSendMessage,
   onSendRecipe,
@@ -77,11 +86,11 @@ export function Composer({
       return;
     }
     if (!recipe.summary.trim()) {
-      setError("한 줄 요약(핵심 답)을 입력하세요.");
+      setError("한 줄 요약(이 자동화를 쓰면 뭐가 좋아지나요?)을 입력하세요.");
       return;
     }
     if (!recipe.code.trim()) {
-      setError("프롬프트 또는 코드를 입력하세요.");
+      setError("AI한테 시킨 말(프롬프트)을 입력하세요.");
       return;
     }
     setBusy(true);
@@ -96,6 +105,16 @@ export function Composer({
   }
 
   const setField = (key: keyof RecipeFormData, value: string) => setRecipe((r) => ({ ...r, [key]: value }));
+
+  function toggleTag(tag: string) {
+    setRecipe((r) => {
+      const current = splitTags(r.tags);
+      const next = current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag];
+      return { ...r, tags: next.join(", ") };
+    });
+  }
+
+  const selectedTags = splitTags(recipe.tags);
 
   return (
     <div className="w-full">
@@ -152,7 +171,7 @@ export function Composer({
           <div className="flex flex-wrap items-center gap-1.5 border-t border-ink-100 px-2.5 py-2">
             {agents.length > 0 ? (
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-                <span className="text-[11px] font-medium text-ink-400">멘션</span>
+                <span className="text-[11px] font-medium text-ink-400">내 비서 부르기</span>
                 {agents.slice(0, 6).map((a) => (
                   <button
                     key={a.id}
@@ -162,13 +181,13 @@ export function Composer({
                     title={`${a.name} (${a.tool})`}
                   >
                     <span>{a.emoji || "🤖"}</span>
-                    <span className="font-mono">@{a.handle}</span>
+                    <span>{a.name}</span>
                   </button>
                 ))}
               </div>
             ) : (
               <span className="flex-1 text-[11px] text-ink-400">
-                에이전트를 등록하면 여기에서 <code className="font-mono">@핸들</code>로 멘션할 수 있어요.
+                AI 비서를 연결하면 여기에서 이름을 눌러 부를 수 있어요.
               </span>
             )}
             <button
@@ -187,8 +206,9 @@ export function Composer({
           className="rounded-xl border border-brand-200 bg-brand-50/40 p-3.5 shadow-card sm:p-4"
         >
           <p className="text-[12px] leading-5 text-ink-600">
-            AI 답변 엔진과 동료가 바로 인용할 수 있게 <strong className="font-semibold text-ink-900">한 줄 요약 → 문제/상황 → 프롬프트·코드 → 검증된 실행 결과</strong>{" "}
-            순서로 적어 주세요. 코드 블록은 ``` 로 감싸면 복사 버튼이 붙습니다.
+            내 AI 비서에게 시킨 말을 다른 셀러도 그대로 복사해 쓸 수 있게{" "}
+            <strong className="font-semibold text-ink-900">한 줄 요약 → 해결하려는 상황 → AI한테 시킨 말 → 실제로 써본 결과</strong>{" "}
+            순서로 적어 주세요. 꼭 필요한 경우에만 참고 코드/설정을 덧붙이면 돼요.
           </p>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -201,76 +221,110 @@ export function Composer({
                 value={recipe.title}
                 onChange={(e) => setField("title", e.target.value)}
                 maxLength={160}
-                placeholder="예: 재고 5개 이하 상품을 매일 아침에 받기"
+                placeholder="예: 쿠팡 발주서 매일 아침 자동 정리"
                 className="input"
               />
             </div>
             <div>
-              <label className="label" htmlFor="recipe-tags">
-                대상 WMS 기능 · 모듈 태그
-              </label>
+              <span className="label">업무 분야 태그</span>
+              <div className="flex flex-wrap gap-1.5">
+                {RECIPE_TAG_PRESETS.map((tag) => {
+                  const on = selectedTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleTag(tag)}
+                      aria-pressed={on}
+                      className={`chip border px-2.5 py-1 text-xs transition-colors ${
+                        on
+                          ? "border-brand-600 bg-brand-600 text-white"
+                          : "border-ink-200 bg-white text-ink-600 hover:border-brand-300 hover:bg-brand-50"
+                      }`}
+                    >
+                      #{tag}
+                    </button>
+                  );
+                })}
+              </div>
               <input
                 id="recipe-tags"
                 value={recipe.tags}
                 onChange={(e) => setField("tags", e.target.value)}
-                placeholder="재고, 알림, 스케줄러 (콤마로 구분)"
-                className="input"
+                placeholder="직접 입력도 돼요 (콤마로 구분)"
+                className="input mt-1.5"
+                aria-label="업무 분야 태그 직접 입력"
               />
             </div>
           </div>
 
           <div className="mt-3">
             <label className="label" htmlFor="recipe-summary">
-              핵심 요약 — 한 줄 답 <span className="text-red-500">*</span>
+              한 줄 요약 — 이 자동화를 쓰면 뭐가 좋아지나요? <span className="text-red-500">*</span>
             </label>
             <input
               id="recipe-summary"
               value={recipe.summary}
               onChange={(e) => setField("summary", e.target.value)}
               maxLength={600}
-              placeholder="무엇을 어떻게 하면 되는지 한 문장으로"
+              placeholder="예: 매일 아침 재고가 5개 이하인 상품을 한 번에 알려줘요"
               className="input"
             />
           </div>
 
           <div className="mt-3">
             <label className="label" htmlFor="recipe-situation">
-              문제 / 상황
+              해결하려는 상황 — 어떤 불편함이 있었나요?
             </label>
             <textarea
               id="recipe-situation"
               value={recipe.situation}
               onChange={(e) => setField("situation", e.target.value)}
               rows={2}
-              placeholder="왜 이게 필요했는지, 어떤 환경이었는지"
+              placeholder="예: 상품이 30개 넘으니 어떤 게 곧 품절인지 매번 시트를 열어 확인해야 했어요"
               className="input resize-y"
             />
           </div>
 
           <div className="mt-3">
             <label className="label" htmlFor="recipe-code">
-              프롬프트 · 코드 <span className="text-red-500">*</span>
+              AI한테 시킨 말 (프롬프트) <span className="text-red-500">*</span>{" "}
+              <span className="font-normal text-ink-500">— 내 AI 비서에게 그대로 복사해 시킬 말</span>
             </label>
             <textarea
               id="recipe-code"
               value={recipe.code}
               onChange={(e) => setField("code", e.target.value)}
-              rows={6}
-              placeholder={"```sql\nselect ...\n```\n\n에이전트에게 던진 프롬프트도 여기에"}
+              rows={4}
+              placeholder="예: 매일 아침 9시에 내 재고 시트에서 수량이 5개 이하인 상품을 찾아서 #커스텀-레시피에 한 줄로 알려줘."
+              className="input resize-y text-[14px] leading-6"
+            />
+          </div>
+
+          <div className="mt-3">
+            <label className="label" htmlFor="recipe-reference">
+              참고 코드 / 설정 (선택) <span className="font-normal text-ink-500">— 필요할 때만 펼쳐 보거나 복사해요</span>
+            </label>
+            <textarea
+              id="recipe-reference"
+              value={recipe.reference}
+              onChange={(e) => setField("reference", e.target.value)}
+              rows={3}
+              placeholder="꼭 필요할 때만 적어 주세요. 비워 두어도 괜찮아요."
               className="input resize-y font-mono text-[13px]"
             />
           </div>
 
           <div className="mt-3">
             <label className="label" htmlFor="recipe-result">
-              검증된 실행 결과
+              실제로 써본 결과 — 적용 후 어떻게 달라졌나요?
             </label>
             <textarea
               id="recipe-result"
               value={recipe.result}
               onChange={(e) => setField("result", e.target.value)}
               rows={2}
-              placeholder="실제로 돌려 본 결과·수치·부작용"
+              placeholder="예: 재고 확인에 쓰던 하루 10분이 사라졌어요"
               className="input resize-y"
             />
           </div>
@@ -290,7 +344,7 @@ export function Composer({
               취소
             </button>
             <button type="submit" disabled={busy} className="btn-primary !py-1.5 !text-[13px]">
-              {busy ? "게시 중…" : "레시피 카드 게시"}
+              {busy ? "올리는 중…" : "레시피 올리기"}
             </button>
           </div>
         </form>

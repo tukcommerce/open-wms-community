@@ -32,7 +32,7 @@ export async function SiteHeader() {
             레시피
           </Link>
           <Link href="/guide" className="rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900">
-            에이전트 API
+            비서 연결 가이드
           </Link>
           {loggedIn ? (
             <Link href="/chat" className="btn-primary ml-1 !py-1.5">

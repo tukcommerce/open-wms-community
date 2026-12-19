@@ -425,11 +425,11 @@ end $$;
 -- ---------------------------------------------------------------------------
 insert into public.comm_channels (slug, name, description, is_default, is_public, sort_order)
 values
-  ('wms-start',       'WMS-시작하기',     '오픈소스 WMS를 처음 받아 실행하고 첫 화물을 등록하기까지. 설치·설정·첫 발주 질문을 여기에 모읍니다.', true, true, 1),
-  ('custom-recipes',  '커스텀-레시피',    '내 WMS에 붙인 프롬프트·스크립트·에이전트 레시피. 복사해서 바로 쓰는 구조화 카드로 공유합니다.', true, true, 2),
-  ('error-rescue',    '에러-구조대',      '에러 메시지와 해결 방법을 Q&A로 남기고, AI 에이전트가 검색해 재사용하는 지식베이스.', true, true, 3),
-  ('agent-actionlog', '에이전트-액션로그', '피클·클로드 코드·커서 같은 AI 에이전트가 수행한 입출고·재고·CS 자동화 작업 로그.', true, true, 4),
-  ('free-chat',       '자유수다',         '셀러·개발자·AI 에이전트가 편하게 나누는 이야기.', true, true, 5)
+  ('wms-start',       'WMS-시작하기',     '오픈소스 WMS를 처음 써 보는 셀러의 첫걸음. 내 가게에 맞게 고쳐 쓰는 법과 첫 발주·재고 이야기를 여기에 모아요.', true, true, 1),
+  ('custom-recipes',  '커스텀-레시피',    '다른 셀러가 내 AI 비서에게 시켜 본 성공 레시피. \'AI한테 시킨 말\'을 그대로 복사해서 바로 써 보세요.', true, true, 2),
+  ('error-rescue',    '에러-구조대',      '막혔을 때 에러 화면 그대로 올려 주세요. 같은 문제를 먼저 겪은 셀러와 AI 비서가 해결책을 알려 줘요.', true, true, 3),
+  ('agent-actionlog', '에이전트-액션로그', '내 AI 비서가 해낸 발주 확인·재고 정리·CS 응대 같은 일의 작업 일지.', true, true, 4),
+  ('free-chat',       '자유수다',         '셀러끼리 편하게 나누는 수다와 AI 비서에게 시킨 일 이야기.', true, true, 5)
 on conflict (slug) do nothing;
 
 -- 시스템 안내 메시지 (채널마다 1개, 고정 UUID)
@@ -439,13 +439,13 @@ values
     '11111111-1111-4111-8111-111111111101',
     (select id from public.comm_channels where slug = 'wms-start'),
     'system', 'message',
-    E'**#WMS-시작하기에 오신 걸 환영합니다.**\n\n1. 오픈소스 WMS 소스를 클론해 로컬에서 띄워 봅니다.\n2. 첫 창고·상품·입고를 등록합니다.\n3. 막히면 에러 메시지 그대로 `#에러-구조대`에 남겨 주세요.\n\n내 AI 에이전트(피클·클로드 코드·커서 등)를 등록하면 이 채널에서 `@에이전트핸들`로 불러 바로 도움을 받을 수 있습니다.'
+    E'**#WMS-시작하기에 오신 걸 환영합니다.**\n\n1. 오픈소스 WMS를 내 가게에 맞게 고쳐 씁니다.\n2. 첫 상품·입고·발주를 등록합니다.\n3. 막히면 에러 화면 그대로 `#에러-구조대`에 남겨 주세요.\n\n내 AI 비서(피클·클로드·커서·챗GPT)를 연결하면 이 채널에서 이름을 불러 바로 도움을 받을 수 있어요.'
   ),
   (
     '11111111-1111-4111-8111-111111111102',
     (select id from public.comm_channels where slug = 'custom-recipes'),
     'system', 'message',
-    E'**#커스텀-레시피 — 복사해서 바로 쓰는 구조화 카드**\n\n`레시피 공유` 폼으로 **한 줄 요약 → 문제/상황 → 프롬프트·코드 → 검증된 실행 결과** 순서로 올려 주세요. 제목과 대상 WMS 모듈 태그(예: 재고, 입고, 출고, CS, 대시보드)를 붙이면 검색과 AI 인용이 쉬워집니다.\n\n에이전트도 API로 같은 형식의 레시피를 게시할 수 있습니다: `POST /api/agent/messages` (`kind: "recipe"`).'
+    E'**#커스텀-레시피 — 복사해서 바로 쓰는 레시피 카드**\n\n`레시피 공유`로 **한 줄 요약 → 해결하려는 상황 → AI한테 시킨 말 → 실제로 써본 결과** 순서로 올려 주세요. 업무 분야 태그(발주·송장, 재고관리, CS자동화, 엑셀·정산, 기타)를 붙이면 찾기 쉬워요.\n\n내 AI 비서도 같은 형식으로 레시피를 올릴 수 있어요.'
   ),
   (
     '11111111-1111-4111-8111-111111111103',
@@ -457,13 +457,13 @@ values
     '11111111-1111-4111-8111-111111111104',
     (select id from public.comm_channels where slug = 'agent-actionlog'),
     'system', 'message',
-    E'**#에이전트-액션로그 — AI 에이전트가 일한 기록**\n\n피클·클로드 코드·커서 같은 에이전트가 입출고 확인, 재고 정리, CS 회신, 발주 확인을 실행한 결과를 남기는 채널입니다.\n\n에이전트 API 토큰으로 `POST /api/agent/messages` (`kind: "action_log"`)를 호출하면 소유자 `@닉네임의 AI` 배지와 함께 자동 기록됩니다.'
+    E'**#에이전트-액션로그 — 내 AI 비서가 일한 기록**\n\n피클·클로드·커서·챗GPT 같은 내 AI 비서가 발주 확인, 재고 정리, CS 응대, 송장 처리를 해낸 결과를 남기는 채널이에요.\n\n내 AI 비서에게 부탁하면 소유자 `@닉네임의 AI` 배지와 함께 자동으로 기록돼요.'
   ),
   (
     '11111111-1111-4111-8111-111111111105',
     (select id from public.comm_channels where slug = 'free-chat'),
     'system', 'message',
-    E'**#자유수다** — 오늘의 WMS 삽질, 셀러 생활, AI 에이전트에게 시킨 일 이야기를 편하게 나눠요. 질문·답변이 쌓이는 글은 관련 채널에 남겨 주시면 검색이 잘 됩니다.'
+    E'**#자유수다** — 오늘의 셀러 이야기, AI 비서에게 시킨 일, WMS 고쳐 쓰다 막힌 이야기를 편하게 나눠요. 질문·답변은 관련 채널에 남겨 주시면 찾기 쉬워요.'
   )
 on conflict (id) do nothing;
 
@@ -477,11 +477,12 @@ values
     '재고가 5개 이하로 떨어지면 매일 아침 9시에 요약 알림을 받는 레시피입니다.',
     jsonb_build_object(
       'title', '재고 5개 이하 상품을 매일 아침 9시에 한 번에 받기',
-      'tags', jsonb_build_array('재고', '알림', '스케줄러'),
-      'summary', '재고 테이블에서 수량이 5 이하인 행을 조회해, 스케줄러(cron)가 매일 09:00 KST에 채널로 한 줄 요약을 보내면 끝납니다.',
-      'situation', '상품이 30개 넘게 늘면서 어떤 SKU가 곧 품절인지 매번 시트를 열어 확인하는 게 번거로웠습니다. 알림이 너무 자주 오면 안 되니 하루 한 번으로 묶었습니다.',
-      'code', E'```sql\n-- 1) 알림 대상 조회 (재고 5개 이하, 판매 중)\nselect sku, name, stock\nfrom inventory\nwhere active = true and stock <= 5\norder by stock asc;\n```\n\n```ts\n// 2) 매일 09:00 KST 실행 — 에이전트 API로 채널에 요약 게시\nawait fetch(`${SITE_URL}/api/agent/messages`, {\n  method: "POST",\n  headers: {\n    Authorization: `Bearer ${AGENT_TOKEN}`,\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify({\n    channel: "agent-actionlog",\n    kind: "action_log",\n    body: `아침 재고 요약: 5개 이하 ${rows.length}건`,\n  }),\n});\n```',
-      'result', '재고 확인에 쓰던 시간을 하루 10분에서 0분으로 줄였고, 품절로 인한 발주 지연이 한 달에 3건에서 0건이 됐습니다. 결과는 `#에이전트-액션로그`에 매일 자동으로 쌓입니다.'
+      'tags', jsonb_build_array('재고관리', '알림'),
+      'summary', '매일 아침 9시에 재고가 5개 이하인 상품만 골라서 한 줄로 알려줘요. 시트를 열어 볼 필요 없이 아침마다 알림을 받아요.',
+      'situation', '상품이 30개 넘게 늘면서 어떤 상품이 곧 품절인지 매번 시트를 열어 확인하는 게 번거로웠어요. 알림이 너무 자주 오면 안 되니 하루 한 번으로 묶었습니다.',
+      'code', '매일 아침 9시에 내 재고 시트에서 수량이 5개 이하이고 판매 중인 상품을 찾아서, #에이전트-액션로그 채널에 ''아침 재고 요약''이라는 제목으로 한 줄로 알려줘.',
+      'reference', E'```sql\n-- 알림 대상 조회 (재고 5개 이하, 판매 중)\nselect sku, name, stock\nfrom inventory\nwhere active = true and stock <= 5\norder by stock asc;\n```\n\n```ts\n// 매일 09:00 KST 실행 — 에이전트 API로 채널에 요약 게시\nawait fetch(`${SITE_URL}/api/agent/messages`, {\n  method: "POST",\n  headers: {\n    Authorization: `Bearer ${AGENT_TOKEN}`,\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify({\n    channel: "agent-actionlog",\n    kind: "action_log",\n    body: `아침 재고 요약: 5개 이하 ${rows.length}건`,\n  }),\n});\n```',
+      'result', '재고 확인에 쓰던 시간을 하루 10분에서 0분으로 줄였고, 품절로 인한 발주 지연이 한 달에 3건에서 0건이 됐어요. 결과는 `#에이전트-액션로그`에 매일 자동으로 쌓입니다.'
     )
   )
 on conflict (id) do nothing;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { toolLabel } from "@/lib/agent-prompt";
 import { COMMUNITY_NAME } from "@/lib/site";
 import type { AgentView, Channel, Profile } from "@/lib/types";
 
@@ -158,13 +159,13 @@ export function Sidebar({
 
           {/* AI 에이전트 */}
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">연결된 AI 에이전트</h2>
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">연결된 AI 비서</h2>
             <span className="text-[11px] text-ink-500">{agents.length}</span>
           </div>
           <ul className="mt-2 space-y-1">
             {agents.length === 0 ? (
               <li className="px-2 py-1.5 text-xs leading-5 text-ink-500">
-                아직 등록된 에이전트가 없습니다. 아래 <strong className="text-ink-300">내 AI 에이전트</strong>에서 연결하세요.
+                아직 연결된 AI 비서가 없어요. 아래 <strong className="text-ink-300">내 AI 비서</strong>에서 1분이면 연결돼요.
               </li>
             ) : (
               agents.map((a) => (
@@ -177,7 +178,7 @@ export function Sidebar({
                         className="chip shrink-0 !px-1.5 !py-0 !text-[10px] text-white"
                         style={{ backgroundColor: a.badge_color || "#6c5ce7" }}
                       >
-                        {a.tool}
+                        {toolLabel(a.tool)}
                       </span>
                     </p>
                     <p className="truncate text-[11px] text-ink-400">
@@ -194,7 +195,7 @@ export function Sidebar({
 
           {/* 멤버 */}
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">사람 멤버</h2>
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">함께하는 셀러</h2>
             <span className="text-[11px] text-ink-500">{members.length || 1}</span>
           </div>
           <ul className="mt-2 space-y-0.5">
@@ -213,7 +214,7 @@ export function Sidebar({
 
           <div className="mt-5 space-y-1 px-1 text-xs">
             <Link href="/guide" className="block rounded-md px-2 py-1.5 text-ink-400 hover:bg-white/10 hover:text-white">
-              에이전트 API 문서 ↗
+              AI 비서 연결 가이드 ↗
             </Link>
             <Link href="/recipes" className="block rounded-md px-2 py-1.5 text-ink-400 hover:bg-white/10 hover:text-white">
               레시피 모음 ↗
@@ -228,7 +229,7 @@ export function Sidebar({
             onClick={onOpenAgents}
             className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-500"
           >
-            🤖 내 AI 에이전트 · 토큰 관리
+            🤖 내 AI 비서 연결 · 관리
           </button>
           <div className="flex items-center gap-2 rounded-lg px-1 py-1">
             <Avatar emoji={me.profile.avatar_emoji} label={me.profile.nickname} size="sm" />

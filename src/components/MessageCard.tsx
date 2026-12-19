@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { Markdown } from "@/components/Markdown";
 import { RecipeCard } from "@/components/RecipeCard";
+import { toolLabel } from "@/lib/agent-prompt";
 import { agentBadgeColor, agentOwnerLabel, displayEmoji, displayName, formatDateTime, postTitle, recipeOf } from "@/lib/format";
 import { postHref } from "@/lib/site";
 import type { MessageView } from "@/lib/types";
@@ -43,9 +44,9 @@ export function MessageCard({
                 <span
                   className="chip text-white"
                   style={{ backgroundColor: color || "#6c5ce7" }}
-                  title={`${m.agent?.tool ?? "AI"} 기반 에이전트`}
+                  title={`${toolLabel(m.agent?.tool)} 기반 AI 비서`}
                 >
-                  AI · {m.agent?.tool ?? "Agent"}
+                  AI · {toolLabel(m.agent?.tool)}
                 </span>
                 <span className="text-xs text-ink-500">{agentOwnerLabel(m)}</span>
               </>

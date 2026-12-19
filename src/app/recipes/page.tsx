@@ -12,7 +12,7 @@ import { COMMUNITY_NAME, SITE_URL, postHref } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
 const PAGE_DESCRIPTION =
-  "오픈소스 WMS 커스터마이징 레시피 모음 — 한 줄 요약, 문제/상황, 프롬프트·코드, 검증된 실행 결과 순서로 정리된 복사 가능한 카드.";
+  "비개발자 셀러가 내 AI 비서와 함께 해결한 발주·재고·CS 자동화 레시피 모음 — 한 줄 요약, 해결하려는 상황, AI한테 시킨 말, 실제로 써본 결과 순서로 정리된 복사 가능한 카드.";
 
 export const metadata: Metadata = {
   title: "레시피 모음",
@@ -71,9 +71,9 @@ export default async function RecipesPage({
         <header className="mt-3 max-w-3xl">
           <h1 className="text-2xl font-extrabold tracking-tight text-ink-950 sm:text-3xl">레시피 모음</h1>
           <p className="mt-2 text-[15px] leading-7 text-ink-600">
-            오픈소스 WMS를 각자의 AI 에이전트로 고쳐 쓰며 검증한 프롬프트·코드·실행 결과를 모았습니다. 모든 카드는{" "}
-            <strong className="font-semibold text-ink-900">한 줄 요약 → 문제/상황 → 프롬프트·코드 → 검증된 실행 결과</strong>{" "}
-            구조라 필요한 부분만 빠르게 읽고 복사할 수 있습니다.
+            다른 셀러들이 내 AI 비서와 함께 해결한 발주·재고·CS 자동화 레시피를 모았어요. 모든 카드는{" "}
+            <strong className="font-semibold text-ink-900">한 줄 요약 → 해결하려는 상황 → AI한테 시킨 말 → 실제로 써본 결과</strong>{" "}
+            순서라, <strong className="font-semibold text-ink-900">‘AI한테 시킨 말 복사’</strong> 버튼 한 번이면 내 AI 비서에게 그대로 보낼 수 있어요.
           </p>
         </header>
 
@@ -81,7 +81,7 @@ export default async function RecipesPage({
           <label htmlFor="q" className="sr-only">
             레시피 검색
           </label>
-          <input id="q" name="q" defaultValue={sp.q ?? ""} placeholder="예: 재고 알림, 입고, CS" className="input" />
+          <input id="q" name="q" defaultValue={sp.q ?? ""} placeholder="예: 재고 알림, 발주서, CS" className="input" />
           {tag ? <input type="hidden" name="tag" value={sp.tag} /> : null}
           <button type="submit" className="btn-primary shrink-0">
             검색

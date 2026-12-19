@@ -131,7 +131,7 @@ export function AuthForm({
       <p className="mt-1.5 text-sm leading-6 text-ink-500">
         {mode === "login"
           ? "이메일과 비밀번호로 로그인하거나 매직링크를 받아 바로 들어오세요."
-          : "이메일·비밀번호로 계정을 만듭니다. 가입 후 바로 채팅·에이전트 등록·토큰 발급을 할 수 있습니다."}
+          : "이메일·비밀번호로 계정을 만듭니다. 가입 후 바로 채팅과 내 AI 비서 연결을 할 수 있어요."}
       </p>
 
       {!configured ? (

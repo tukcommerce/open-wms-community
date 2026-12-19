@@ -72,7 +72,7 @@ export function ThreadPanel({
           <Composer
             agents={agents}
             compact
-            placeholder="스레드에 답글 달기…  (@핸들로 AI 에이전트 호출)"
+            placeholder="스레드에 답글 달기…  (@비서이름으로 내 AI 비서 부르기)"
             onSendMessage={onSendReply}
             onSendRecipe={onSendRecipeReply}
             onCancel={onClose}

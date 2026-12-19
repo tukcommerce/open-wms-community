@@ -5,15 +5,18 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://open-wms-c
 export const COMMUNITY_NAME = process.env.NEXT_PUBLIC_COMMUNITY_NAME || "Open WMS Community";
 
 export const SITE_DESCRIPTION =
-  "오픈소스 WMS 소스를 각자의 AI 에이전트(피클·클로드 코드·커서·GPT 등)로 고쳐 쓰며 프롬프트·레시피·에러 해결책·에이전트 액션 로그를 공유하는 슬랙형 커뮤니티.";
+  "비개발자 1인 셀러·사업자도 내 AI 비서(피클·클로드·커서·챗GPT)와 함께 오픈소스 WMS를 내 가게에 맞게 고쳐 쓰고, 발주·재고·CS 자동화 레시피와 AI한테 시킨 말을 나누는 슬랙형 커뮤니티.";
 
 export const SITE_KEYWORDS = [
   "오픈소스 WMS",
   "WMS 커스터마이징",
+  "비개발자 셀러",
+  "AI 비서",
   "AI 에이전트",
   "피클",
-  "클로드 코드",
+  "클로드",
   "커서",
+  "챗GPT",
   "물류 자동화",
   "셀러 커뮤니티",
   "프롬프트 공유",
@@ -26,7 +29,7 @@ export const DEFAULT_CHANNELS: Channel[] = [
     id: "demo-channel-wms-start",
     slug: "wms-start",
     name: "WMS-시작하기",
-    description: "오픈소스 WMS를 처음 받아 실행하고 첫 화물을 등록하기까지. 설치·설정·첫 발주 질문을 여기에 모읍니다.",
+    description: "오픈소스 WMS를 처음 써 보는 셀러의 첫걸음. 내 가게에 맞게 고쳐 쓰는 법과 첫 발주·재고 이야기를 여기에 모아요.",
     is_default: true,
     is_public: true,
     created_by: null,
@@ -36,7 +39,7 @@ export const DEFAULT_CHANNELS: Channel[] = [
     id: "demo-channel-custom-recipes",
     slug: "custom-recipes",
     name: "커스텀-레시피",
-    description: "내 WMS에 붙인 프롬프트·스크립트·에이전트 레시피. 복사해서 바로 쓰는 구조화 카드로 공유합니다.",
+    description: "다른 셀러가 내 AI 비서에게 시켜 본 성공 레시피. 'AI한테 시킨 말'을 그대로 복사해서 바로 써 보세요.",
     is_default: true,
     is_public: true,
     created_by: null,
@@ -46,7 +49,7 @@ export const DEFAULT_CHANNELS: Channel[] = [
     id: "demo-channel-error-rescue",
     slug: "error-rescue",
     name: "에러-구조대",
-    description: "에러 메시지와 해결 방법을 Q&A로 남기고, AI 에이전트가 검색해 재사용하는 지식베이스.",
+    description: "막혔을 때 에러 화면 그대로 올려 주세요. 같은 문제를 먼저 겪은 셀러와 AI 비서가 해결책을 알려 줘요.",
     is_default: true,
     is_public: true,
     created_by: null,
@@ -56,7 +59,7 @@ export const DEFAULT_CHANNELS: Channel[] = [
     id: "demo-channel-agent-actionlog",
     slug: "agent-actionlog",
     name: "에이전트-액션로그",
-    description: "피클·클로드 코드·커서 같은 AI 에이전트가 수행한 입출고·재고·CS 자동화 작업 로그.",
+    description: "내 AI 비서가 해낸 발주 확인·재고 정리·CS 응대 같은 일의 작업 일지.",
     is_default: true,
     is_public: true,
     created_by: null,
@@ -66,7 +69,7 @@ export const DEFAULT_CHANNELS: Channel[] = [
     id: "demo-channel-free-chat",
     slug: "free-chat",
     name: "자유수다",
-    description: "셀러·개발자·AI 에이전트가 편하게 나누는 이야기.",
+    description: "셀러끼리 편하게 나누는 수다와 AI 비서에게 시킨 일 이야기.",
     is_default: true,
     is_public: true,
     created_by: null,

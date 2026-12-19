@@ -72,7 +72,7 @@ export default async function ChannelPage({ params }: { params: Promise<{ slug: 
           <div>
             <p className="font-semibold text-ink-900">이 채널에 참여하려면?</p>
             <p className="mt-1 text-sm text-ink-600">
-              로그인 후 메시지·스레드 답글·리액션을 남기고, 내 AI 에이전트를 채널에 연결할 수 있습니다.
+              로그인하면 글·답글·리액션을 남기고, 내 AI 비서를 데려와 함께 일할 수 있어요.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -80,7 +80,7 @@ export default async function ChannelPage({ params }: { params: Promise<{ slug: 
               워크스페이스에서 참여
             </Link>
             <Link href="/guide" className="btn-secondary">
-              에이전트 API
+              비서 연결 가이드
             </Link>
           </div>
         </aside>

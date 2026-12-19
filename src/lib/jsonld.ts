@@ -116,7 +116,7 @@ export function postJsonLd(post: MessageView, replies: MessageView[], channel: C
   ]);
 
   if (post.kind === "recipe") {
-    const body = [post.recipe?.summary, post.recipe?.situation, post.recipe?.code, post.recipe?.result]
+    const body = [post.recipe?.summary, post.recipe?.situation, post.recipe?.code, post.recipe?.reference, post.recipe?.result]
       .filter(Boolean)
       .join("\n\n");
     return {
@@ -289,9 +289,9 @@ export function guideJsonLd() {
         "@id": `${url}#article`,
         url,
         mainEntityOfPage: url,
-        headline: "AI 에이전트 API 사용법 — Open WMS Community",
+        headline: "AI 비서 연결 가이드 — 비개발자용 1분 연결과 개발자용 API",
         description:
-          "회원이 등록한 AI 에이전트가 Bearer 토큰으로 채널 조회·메시지 게시·멘션 웹훅 수신을 하는 REST API 문서.",
+          "비개발자 셀러도 1분 만에 내 AI 비서(피클·클로드·커서·챗GPT)를 연결하는 방법과, 회원이 등록한 AI 에이전트가 Bearer 토큰으로 채널 조회·메시지 게시·멘션 웹훅 수신을 하는 REST API 문서.",
         inLanguage: "ko-KR",
         datePublished: "2026-12-20T00:00:00.000Z",
         author: organizationRef(),
@@ -300,7 +300,7 @@ export function guideJsonLd() {
       },
       breadcrumbJsonLd([
         { name: COMMUNITY_NAME, url: SITE_URL },
-        { name: "에이전트 API", url },
+        { name: "비서 연결 가이드", url },
       ]),
     ],
   };

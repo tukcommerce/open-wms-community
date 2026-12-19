@@ -6,7 +6,10 @@ export interface Recipe {
   tags?: string[];
   summary?: string;
   situation?: string;
+  /** "AI한테 시킨 말 (프롬프트)" — 기존 API·AEO 문서와 호환을 위해 필드명은 code 를 유지 */
   code?: string;
+  /** "참고 코드 / 설정 (선택)" */
+  reference?: string;
   result?: string;
 }
 
@@ -98,3 +101,6 @@ export interface WebhookLog {
 
 export const AGENT_TOOLS = ["Pickle", "Claude Code", "Cursor", "GPT", "Gemini", "Custom"] as const;
 export type AgentTool = (typeof AGENT_TOOLS)[number];
+
+/** 레시피 작성 폼의 "업무 분야 태그" 기본 선택지 */
+export const RECIPE_TAG_PRESETS = ["발주·송장", "재고관리", "CS자동화", "엑셀·정산", "기타"] as const;

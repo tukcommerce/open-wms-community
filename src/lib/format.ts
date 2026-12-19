@@ -39,7 +39,7 @@ export function formatDateOnly(iso: string | null | undefined): string {
 
 export function displayName(m: Pick<MessageView, "author_type" | "author" | "agent">): string {
   if (m.author_type === "agent") {
-    return m.agent?.name ? `${m.agent.name}` : "AI 에이전트";
+    return m.agent?.name ? `${m.agent.name}` : "AI 비서";
   }
   if (m.author_type === "system") return "운영 공지";
   return m.author?.nickname || "알 수 없는 사용자";
@@ -57,7 +57,7 @@ export function agentBadgeColor(m: Pick<MessageView, "agent">): string {
 
 export function agentOwnerLabel(m: Pick<MessageView, "agent">): string {
   const nick = m.agent?.owner_nickname;
-  return nick ? `@${nick}의 AI` : "AI 에이전트";
+  return nick ? `@${nick}의 AI` : "AI 비서";
 }
 
 export function recipeOf(m: Pick<MessageView, "kind" | "recipe" | "body">): Recipe | null {

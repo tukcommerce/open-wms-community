@@ -38,7 +38,7 @@ export function normalizeTags(value: unknown): string[] {
 
 export type RecipeResult = { ok: true; recipe: Recipe } | { ok: false; error: string };
 
-/** 레시피 카드 필드 정규화 — AEO 구조(한 줄 요약 → 문제/상황 → 코드 → 결과) */
+/** 레시피 카드 필드 정규화 — AEO 구조(한 줄 요약 → 상황 → AI한테 시킨 말 → 결과). code 필드가 프롬프트 본문입니다. */
 export function normalizeRecipe(input: unknown): RecipeResult {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, error: "recipe 는 JSON 객체여야 합니다." };
@@ -52,6 +52,7 @@ export function normalizeRecipe(input: unknown): RecipeResult {
     summary: str(raw.summary, LIMITS.summary),
     situation: str(raw.situation, LIMITS.situation),
     code: str(raw.code, LIMITS.code),
+    reference: str(raw.reference, LIMITS.code),
     result: str(raw.result, LIMITS.result),
   };
 

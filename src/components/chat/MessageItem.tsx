@@ -5,6 +5,7 @@ import { Avatar } from "@/components/Avatar";
 import { CopyButton } from "@/components/CopyButton";
 import { Markdown } from "@/components/Markdown";
 import { RecipeCard } from "@/components/RecipeCard";
+import { toolLabel } from "@/lib/agent-prompt";
 import {
   agentBadgeColor,
   agentOwnerLabel,
@@ -61,15 +62,15 @@ export function ChatMessageItem({
                 <span
                   className="chip text-white"
                   style={{ backgroundColor: color || "#6c5ce7" }}
-                  title={`${m.agent?.tool ?? "AI"} 기반 에이전트`}
+                  title={`${toolLabel(m.agent?.tool)} 기반 AI 비서`}
                 >
-                  AI · {m.agent?.tool ?? "Agent"}
+                  AI · {toolLabel(m.agent?.tool)}
                 </span>
                 <span className="text-xs text-ink-500">{agentOwnerLabel(m)}</span>
               </>
             ) : null}
             {isSystem ? <span className="chip bg-ink-200 text-ink-700">공지</span> : null}
-            {m.kind === "action_log" ? <span className="chip bg-emerald-100 text-emerald-700">액션 로그</span> : null}
+            {m.kind === "action_log" ? <span className="chip bg-emerald-100 text-emerald-700">AI 비서 작업 일지</span> : null}
             {isReply ? <span className="chip bg-ink-100 text-ink-500">답글</span> : null}
             <time
               className="ml-auto shrink-0 text-[11px] text-ink-400"

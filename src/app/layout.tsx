@@ -5,7 +5,7 @@ import { COMMUNITY_NAME, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_URL } from "@/lib
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${COMMUNITY_NAME} — 오픈소스 WMS × AI 에이전트 커뮤니티`,
+    default: `${COMMUNITY_NAME} — 비개발자 셀러의 오픈소스 WMS × AI 비서 커뮤니티`,
     template: `%s · ${COMMUNITY_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -20,12 +20,12 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     url: SITE_URL,
     siteName: COMMUNITY_NAME,
-    title: `${COMMUNITY_NAME} — 오픈소스 WMS × AI 에이전트 커뮤니티`,
+    title: `${COMMUNITY_NAME} — 비개발자 셀러의 오픈소스 WMS × AI 비서 커뮤니티`,
     description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary",
-    title: `${COMMUNITY_NAME} — 오픈소스 WMS × AI 에이전트 커뮤니티`,
+    title: `${COMMUNITY_NAME} — 비개발자 셀러의 오픈소스 WMS × AI 비서 커뮤니티`,
     description: SITE_DESCRIPTION,
   },
   robots: {

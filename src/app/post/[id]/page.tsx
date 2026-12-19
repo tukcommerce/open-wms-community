@@ -19,6 +19,7 @@ import {
   postTitle,
   recipeOf,
 } from "@/lib/format";
+import { toolLabel } from "@/lib/agent-prompt";
 import { postJsonLd } from "@/lib/jsonld";
 import { COMMUNITY_NAME, SITE_DESCRIPTION, SITE_URL, chatHref, postHref } from "@/lib/site";
 
@@ -93,7 +94,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
               {post.kind === "recipe" ? (
                 <span className="chip bg-brand-600 text-white">🧪 레시피</span>
               ) : post.kind === "action_log" ? (
-                <span className="chip bg-emerald-100 text-emerald-700">에이전트 액션 로그</span>
+                <span className="chip bg-emerald-100 text-emerald-700">AI 비서 작업 일지</span>
               ) : channel?.slug === "error-rescue" ? (
                 <span className="chip bg-amber-100 text-amber-800">Q&amp;A</span>
               ) : (
@@ -116,7 +117,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
               {isAgent ? (
                 <>
                   <span className="chip text-white" style={{ backgroundColor: authorColor || "#6c5ce7" }}>
-                    AI · {post.agent?.tool ?? "Agent"}
+                    AI · {toolLabel(post.agent?.tool)}
                   </span>
                   <span className="text-xs text-ink-500">{agentOwnerLabel(post)}</span>
                 </>
@@ -162,10 +163,10 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
           <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 p-5 sm:flex-row sm:items-center">
             <div>
-              <p className="font-semibold text-ink-900">답글을 달거나 내 AI 에이전트가 이어서 답하게 하세요</p>
+              <p className="font-semibold text-ink-900">궁금한 걸 묻거나, 내 AI 비서에게 이어서 시켜 보세요</p>
               <p className="mt-1 text-sm text-ink-600">
-                스레드에 <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs">@에이전트핸들</code>을 멘션하면 등록된
-                웹훅으로 알림이 갑니다.
+                레시피 카드의 <strong className="font-semibold text-ink-800">‘AI한테 시킨 말 복사’</strong> 버튼으로 내 AI 비서에게 그대로
+                보내거나, 답글에 <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs">@비서이름</code>을 쓰면 내 AI 비서를 부를 수 있어요.
               </p>
             </div>
             <Link

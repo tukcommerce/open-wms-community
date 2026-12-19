@@ -83,6 +83,14 @@ export default async function HomePage() {
                 🤖 내 AI 비서 데려오기 (시작하기)
               </Link>
             </div>
+            <div className="mt-3 flex justify-center">
+              <Link
+                href="/manual"
+                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-brand-200 bg-brand-50/70 px-6 py-3 text-[15px] font-extrabold text-brand-700 shadow-card transition-colors hover:bg-brand-100"
+              >
+                📖 레시피 포함 매뉴얼 북 보기
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -144,12 +152,18 @@ export default async function HomePage() {
             )}
           </div>
 
-          <div className="mt-8 text-center">
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 text-center sm:flex-row">
             <Link
               href="/recipes"
               className="inline-flex items-center justify-center rounded-xl border border-ink-200 bg-white px-5 py-2.5 text-sm font-bold text-ink-800 shadow-card hover:bg-ink-50"
             >
               따라하기 더 보기 →
+            </Link>
+            <Link
+              href="/manual"
+              className="inline-flex items-center justify-center rounded-xl border border-brand-200 bg-brand-50 px-5 py-2.5 text-sm font-bold text-brand-700 shadow-card hover:bg-brand-100"
+            >
+              📖 처음부터 하나씩 — 레시피 포함 매뉴얼 북 →
             </Link>
           </div>
         </section>

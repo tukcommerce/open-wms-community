@@ -14,7 +14,7 @@ export async function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-ink-100 bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-ink-100 bg-white/90 backdrop-blur print:hidden">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         <Link href="/" className="flex min-w-0 shrink items-center gap-2 font-extrabold text-ink-900">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -31,10 +31,16 @@ export async function SiteHeader() {
           >
             대화방
           </Link>
-          <Link href="/recipes" className="rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900">
+          <Link href="/recipes" className="hidden rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 sm:inline-flex">
             따라하기
           </Link>
-          <Link href="/guide" className="hidden rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 sm:inline-flex">
+          <Link
+            href="/manual"
+            className="rounded-md px-2.5 py-1.5 font-bold text-brand-700 hover:bg-brand-50 hover:text-brand-800"
+          >
+            📖 매뉴얼 북
+          </Link>
+          <Link href="/guide" className="hidden rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 lg:inline-flex">
             사용법
           </Link>
           {loggedIn ? (

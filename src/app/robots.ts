@@ -20,7 +20,7 @@ const AI_BOTS = [
   "Bytespider",
 ];
 
-const PUBLIC_ALLOW = ["/", "/channel/", "/post/", "/recipes", "/guide", "/llms.txt"];
+const PUBLIC_ALLOW = ["/", "/channel/", "/post/", "/recipes", "/manual", "/guide", "/llms.txt"];
 const PRIVATE_DISALLOW = ["/api/", "/chat", "/onboarding", "/login", "/signup", "/auth/"];
 
 export default function robots(): MetadataRoute.Robots {

@@ -1,4 +1,12 @@
 import { excerpt, postTitle } from "@/lib/format";
+import {
+  MANUAL_CHAPTERS,
+  MANUAL_DESCRIPTION,
+  MANUAL_RECIPES,
+  MANUAL_STEPS,
+  MANUAL_TITLE,
+  manualArticleBody,
+} from "@/lib/manual";
 import { COMMUNITY_NAME, SITE_DESCRIPTION, SITE_URL, channelHref, postHref } from "@/lib/site";
 import type { Channel, MessageView } from "@/lib/types";
 
@@ -274,6 +282,81 @@ export function recipeListJsonLd(posts: MessageView[], pageUrl: string, pageName
       breadcrumbJsonLd([
         { name: COMMUNITY_NAME, url: SITE_URL },
         { name: pageName, url: pageUrl },
+      ]),
+    ],
+  };
+}
+
+export function manualJsonLd() {
+  const url = `${SITE_URL}/manual`;
+  const articleBody = manualArticleBody();
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": `${url}#article`,
+        url,
+        mainEntityOfPage: url,
+        headline: `${MANUAL_TITLE} — 창고 프로그램 무료로 고쳐 쓰는 모임 (Open WMS)`,
+        alternativeHeadline: "초등학생도 5초면 이해하는 창고 프로그램 사용 설명서",
+        description: MANUAL_DESCRIPTION,
+        inLanguage: "ko-KR",
+        datePublished: "2026-12-20T00:00:00.000Z",
+        dateModified: "2026-12-20T00:00:00.000Z",
+        author: organizationRef(),
+        publisher: organizationRef(),
+        isAccessibleForFree: true,
+        articleSection: MANUAL_CHAPTERS.map((c) => `${c.number}장. ${c.title}`),
+        keywords: [
+          "창고 프로그램",
+          "무료 창고 프로그램",
+          "오픈소스 WMS",
+          "AI 비서",
+          "매뉴얼 북",
+          "성공 비법",
+          "레시피",
+          "재고 관리",
+          "송장 자동화",
+          "유통기한 관리",
+          "입고 검수",
+          "택배비 계산",
+          "1인 셀러",
+        ].join(", "),
+        about: [
+          { "@type": "Thing", name: "창고 프로그램 무료로 고쳐 쓰는 모임 (Open WMS)" },
+          { "@type": "Thing", name: "AI 비서로 창고 프로그램 고쳐 쓰기" },
+        ],
+        articleBody,
+        hasPart: MANUAL_RECIPES.map((r) => ({
+          "@type": "TechArticle",
+          "@id": `${url}#${r.id}`,
+          url: `${url}#${r.id}`,
+          headline: `비법 ${r.number}. ${r.title}`,
+          description: `${r.subtitle} — ${r.after}`,
+          inLanguage: "ko-KR",
+          isAccessibleForFree: true,
+          articleBody: `언제 쓰나요? ${r.when}\n\nAI한테 그대로 시킬 말: ${r.prompt}\n\n적용하면 이렇게 달라져요: ${r.after}`,
+        })),
+        mainEntity: {
+          "@type": "HowTo",
+          name: "처음 시작하기 — 딱 3단계만 따라 하세요",
+          description: "무료 창고 프로그램을 받고, 내 AI 비서를 데려오고, 다른 사장님의 성공 비법을 복사해서 내 창고에 붙이는 3단계.",
+          totalTime: "PT10M",
+          step: MANUAL_STEPS.map((s) => ({
+            "@type": "HowToStep",
+            position: s.number,
+            name: `${s.number}단계. ${s.title}`,
+            text: [s.lead, ...(s.prompt ? [`AI한테 그대로 시킬 말: ${s.prompt}`] : []), ...(s.actions ?? []).map((a) => a.title), s.tip ?? ""]
+              .filter(Boolean)
+              .join(" "),
+            url: `${url}#step-${s.number}`,
+          })),
+        },
+      },
+      breadcrumbJsonLd([
+        { name: COMMUNITY_NAME, url: SITE_URL },
+        { name: "매뉴얼 북", url },
       ]),
     ],
   };

@@ -69,6 +69,7 @@ open-wms-community/
 1. https://supabase.com → **New project** (무료 플랜 가능)
 2. **SQL Editor → New query** → `supabase/schema.sql` 전체 붙여넣기 → **Run**
    - 테이블·인덱스·트리거·RLS·권한·Realtime publication·기본 채널/시드가 한 번에 생성됩니다. (idempotent)
+   - 이미 예전 시드가 들어가 있는 기존 DB는 `supabase/update-2026-12-20-seller-wording.sql` 도 한 번 실행하면 채널 설명·안내 글·예시 레시피가 셀러용 문구(“AI한테 시킨 말”, “참고 코드/설정”)로 갱신됩니다.
 3. **Authentication → Providers → Email** 활성화 (이메일+비밀번호, 매직링크 모두 이메일 공급자 사용)
    - **Authentication → URL Configuration**
      - `Site URL`: `https://<배포 도메인>` (로컬은 `http://localhost:3000`)

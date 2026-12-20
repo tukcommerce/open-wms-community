@@ -25,21 +25,12 @@ export async function SiteHeader() {
           </span>
         </Link>
         <nav className="flex shrink-0 items-center gap-0.5 text-sm">
-          <Link
-            href="/recipes"
-            className="hidden rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 sm:inline-flex"
-          >
-            따라하기
-          </Link>
-          <Link href="/guide" className="hidden rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 lg:inline-flex">
-            사용법
-          </Link>
           {loggedIn ? (
-            <Link href="/chat" className="btn-primary ml-1 !py-1.5">
+            <Link href="/chat" className="btn-primary !py-1.5">
               {nickname ? `${nickname} · 내 대화방` : "내 대화방 열기"}
             </Link>
           ) : (
-            <Link href="/login?next=%2Fchat" className="btn-primary ml-1 !py-1.5">
+            <Link href="/login?next=%2Fchat" className="btn-primary !py-1.5">
               대화방 · 로그인
             </Link>
           )}

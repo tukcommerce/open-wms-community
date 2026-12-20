@@ -6,7 +6,6 @@ import {
   CHAPTER1_SUMMARY,
   CHAPTER1_WHO,
   MANUAL_CHAPTERS,
-  MANUAL_CLOSING,
   MANUAL_HELP_AI_PROMPT,
   MANUAL_HELP_AI_STEP_TITLE,
   MANUAL_HELP_AI_STEPS,
@@ -20,7 +19,6 @@ import {
   MANUAL_STEPS,
   MANUAL_SUBTITLE,
 } from "@/lib/manual";
-import { SITE_URL } from "@/lib/site";
 
 const COPY_BTN_CLASS =
   "mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3.5 text-[15px] font-extrabold text-white shadow-card transition-colors hover:bg-brand-700 print:hidden";
@@ -395,29 +393,6 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
             </p>
           </div>
         </div>
-      </section>
-
-      {/* ── 마무리 ───────────────────────────────────────────────── */}
-      <section aria-labelledby="closing-heading" className="mt-14 rounded-2xl border-2 border-brand-200 bg-gradient-to-b from-brand-50 to-white px-5 py-8 text-center sm:px-8 print:mt-8">
-        <h2 id="closing-heading" className="text-xl font-extrabold text-ink-950 sm:text-2xl">
-          여기까지 읽었으면 준비 끝! 🎉
-        </h2>
-        <p className="mx-auto mt-3 max-w-xl text-[15px] leading-7 text-ink-600">{MANUAL_CLOSING}</p>
-        <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row print:hidden">
-          <Link
-            href="/channel/wms-start"
-            className="inline-flex w-full items-center justify-center rounded-xl border border-ink-200 bg-white px-5 py-3 text-[15px] font-bold text-ink-800 shadow-card transition-colors hover:bg-ink-50 sm:w-auto"
-          >
-            💬 대화방 구경하기
-          </Link>
-          <PrintButton className="inline-flex w-full items-center justify-center rounded-xl border border-ink-200 bg-white px-5 py-3 text-[15px] font-bold text-ink-800 shadow-card transition-colors hover:bg-ink-50 sm:w-auto" />
-        </div>
-        <p className="mt-5 text-xs text-ink-400 print:hidden">
-          웹 매뉴얼 북 주소:{" "}
-          <Link href="/" className="underline underline-offset-2 hover:text-ink-600">
-            {SITE_URL.replace(/^https?:\/\//, "")}
-          </Link>
-        </p>
       </section>
     </main>
   );

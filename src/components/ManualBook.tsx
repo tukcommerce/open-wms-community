@@ -14,10 +14,10 @@ import {
   MANUAL_HELP_ROOM_TEMPLATE,
   MANUAL_HELP_ROOM_TIP,
   MANUAL_HELP_ROOM_TITLE,
-  MANUAL_RECIPES,
-  MANUAL_RECIPE_INTRO,
   MANUAL_STEPS,
   MANUAL_SUBTITLE,
+  MANUAL_TITLE,
+  RECIPES_PATH,
 } from "@/lib/manual";
 
 const COPY_BTN_CLASS =
@@ -42,7 +42,7 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
           📖 매뉴얼 북 · {MANUAL_SUBTITLE}
         </p>
         <h1 className="mt-4 text-[32px] font-extrabold leading-[1.2] tracking-tight text-ink-950 sm:text-[44px]">
-          레시피 포함 매뉴얼 북
+          {MANUAL_TITLE}
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-[16px] leading-8 text-ink-600 sm:text-lg">
           공짜 창고 프로그램을 내 가게에 맞게, 내 AI 비서한테 <strong className="font-bold text-ink-900">말로 시켜서</strong>{" "}
@@ -50,8 +50,13 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[13px] font-semibold text-ink-600">
-          <span className="chip bg-white px-3 py-1 text-ink-700 ring-1 ring-inset ring-ink-200">📚 4장</span>
-          <span className="chip bg-white px-3 py-1 text-ink-700 ring-1 ring-inset ring-ink-200">💡 성공 비법 7선</span>
+          <span className="chip bg-white px-3 py-1 text-ink-700 ring-1 ring-inset ring-ink-200">📚 3장</span>
+          <Link
+            href={RECIPES_PATH}
+            className="chip bg-brand-50 px-3 py-1 text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-100"
+          >
+            💡 성공 비법 7선은 따라하기 모음에서
+          </Link>
           <span className="chip bg-white px-3 py-1 text-ink-700 ring-1 ring-inset ring-ink-200">⏱️ 약 10분</span>
           <span className="chip bg-white px-3 py-1 text-ink-700 ring-1 ring-inset ring-ink-200">🆓 공짜로 시작</span>
         </div>
@@ -82,6 +87,19 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
               </a>
             </li>
           ))}
+          <li>
+            <Link href={RECIPES_PATH} className="group flex items-baseline gap-3 rounded-lg px-2 py-1.5 hover:bg-white">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-extrabold text-brand-700">
+                💡
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-bold leading-6 text-brand-700 group-hover:text-brand-800">
+                  따라하기 모음 — 실전 성공 비법(레시피) 7선
+                </span>
+                <span className="block text-xs text-ink-500">(/recipes)에서 복사해서 바로 쓰기</span>
+              </span>
+            </Link>
+          </li>
         </ol>
         <div className="mt-4 border-t border-ink-100 pt-3 print:hidden">
           <p className="text-xs leading-5 text-ink-500">
@@ -233,13 +251,25 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
                   ) : null}
                 </div>
               ) : null}
+
+              {s.link ? (
+                <div className="mt-4 rounded-xl border-2 border-brand-300 bg-brand-50 px-4 py-4 text-center print:hidden">
+                  <Link
+                    href={s.link.href}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3.5 text-[16px] font-extrabold text-white shadow-card transition-colors hover:bg-brand-700 sm:w-auto sm:px-6"
+                  >
+                    {s.link.label}
+                  </Link>
+                  {s.link.desc ? <p className="mt-2 text-[13px] leading-6 text-brand-900/80">{s.link.desc}</p> : null}
+                </div>
+              ) : null}
             </li>
           ))}
         </ol>
       </section>
 
       {/* ── 3장 ──────────────────────────────────────────────────── */}
-      <section id="chapter-3" aria-labelledby="chapter-3-heading" className="mt-16 scroll-mt-24 print:mt-10 print:break-before-page">
+      <section id="chapter-3" aria-labelledby="chapter-3-heading" className="mt-16 scroll-mt-24 print:mt-10">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-lg font-extrabold text-white">
             3
@@ -247,75 +277,6 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
           <div>
             <p className="text-xs font-bold tracking-wide text-brand-700">3장</p>
             <h2 id="chapter-3-heading" className="text-2xl font-extrabold tracking-tight text-ink-950 sm:text-[28px]">
-              바로 복사해서 써먹는 실전 성공 비법(레시피) 7선
-            </h2>
-          </div>
-        </div>
-
-        <p className="mt-4 text-[15px] leading-7 text-ink-600">{MANUAL_RECIPE_INTRO}</p>
-
-        <div className="mt-6 space-y-5">
-          {MANUAL_RECIPES.map((r) => (
-            <article
-              key={r.id}
-              id={r.id}
-              className="scroll-mt-24 break-inside-avoid overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-card print:shadow-none"
-            >
-              <header className="flex items-start gap-3 border-b border-brand-100 bg-gradient-to-r from-brand-50 to-white px-5 py-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-base font-extrabold text-white">
-                  {r.number}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold tracking-wide text-brand-700">비법 {r.number}</p>
-                  <h3 className="mt-0.5 text-lg font-extrabold leading-snug text-ink-950 sm:text-xl">
-                    <span aria-hidden="true" className="mr-1.5">
-                      {r.emoji}
-                    </span>
-                    {r.title}
-                  </h3>
-                  <p className="mt-1 text-[13px] font-medium text-ink-500">{r.subtitle}</p>
-                </div>
-              </header>
-
-              <div className="space-y-5 px-5 py-5">
-                <section aria-label="언제 쓰나요?">
-                  <h4 className="text-sm font-extrabold text-ink-700">① 언제 쓰나요?</h4>
-                  <p className="mt-1.5 text-[15px] leading-7 text-ink-800">{r.when}</p>
-                </section>
-
-                <section aria-label="AI한테 그대로 시킬 말">
-                  <h4 className="text-sm font-extrabold text-ink-700">② AI한테 그대로 시킬 말</h4>
-                  <div className="mt-2 rounded-xl border-2 border-brand-200 bg-brand-50/70 px-4 py-3.5 text-[16px] font-semibold leading-7 text-ink-900">
-                    {r.prompt}
-                  </div>
-                  <CopyButton
-                    text={r.prompt}
-                    prefix="📋"
-                    label="이 말 그대로 복사하기"
-                    copiedLabel="복사 완료! AI 채팅창에 붙여넣으세요"
-                    className={COPY_BTN_CLASS}
-                  />
-                </section>
-
-                <section aria-label="적용하면 이렇게 달라져요">
-                  <h4 className="text-sm font-extrabold text-ink-700">③ 적용하면 이렇게 달라져요</h4>
-                  <p className="mt-1.5 text-[15px] leading-7 text-ink-800">{r.after}</p>
-                </section>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* ── 4장 ──────────────────────────────────────────────────── */}
-      <section id="chapter-4" aria-labelledby="chapter-4-heading" className="mt-16 scroll-mt-24 print:mt-10">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-lg font-extrabold text-white">
-            4
-          </span>
-          <div>
-            <p className="text-xs font-bold tracking-wide text-brand-700">4장</p>
-            <h2 id="chapter-4-heading" className="text-2xl font-extrabold tracking-tight text-ink-950 sm:text-[28px]">
               막혔을 때 해결하는 법 (#도와주세요)
             </h2>
           </div>

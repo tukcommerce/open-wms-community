@@ -5,6 +5,7 @@ import {
   MANUAL_RECIPES,
   MANUAL_STEPS,
   MANUAL_TITLE,
+  RECIPES_PATH,
   manualArticleBody,
 } from "@/lib/manual";
 import { COMMUNITY_NAME, SITE_DESCRIPTION, SITE_URL, channelHref, postHref } from "@/lib/site";
@@ -246,7 +247,58 @@ export function postJsonLd(post: MessageView, replies: MessageView[], channel: C
   };
 }
 
-export function recipeListJsonLd(posts: MessageView[], pageUrl: string, pageName: string) {
+/**
+ * 따라하기 모음(`/recipes`) — 매뉴얼 북에서 옮겨 온 '실전 성공 비법(레시피) 7선'과
+ * 커뮤니티(DB)에 올라온 따라하기 글을 함께 담은 CollectionPage + ItemList + TechArticle 그래프.
+ */
+export function recipeListJsonLd(posts: MessageView[], pageUrl: string, pageName: string, pageDescription?: string) {
+  const builtInArticles = MANUAL_RECIPES.map((r) => ({
+    "@type": "TechArticle",
+    "@id": `${pageUrl}#${r.id}`,
+    url: `${pageUrl}#${r.id}`,
+    mainEntityOfPage: pageUrl,
+    headline: `비법 ${r.number}. ${r.title}`,
+    alternativeHeadline: r.subtitle,
+    description: `${r.subtitle} — ${r.after}`,
+    inLanguage: "ko-KR",
+    isAccessibleForFree: true,
+    keywords: ["창고 프로그램", "레시피", "따라하기", "1인 셀러", r.title].join(", "),
+    articleBody: `언제 쓰나요? ${r.when}\n\nAI한테 그대로 시킬 말: ${r.prompt}\n\n적용하면 이렇게 달라져요: ${r.after}`,
+  }));
+
+  const builtInItems = MANUAL_RECIPES.map((r, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    url: `${pageUrl}#${r.id}`,
+    name: `비법 ${r.number}. ${r.title}`,
+    item: {
+      "@type": "TechArticle",
+      "@id": `${pageUrl}#${r.id}`,
+      url: `${pageUrl}#${r.id}`,
+      headline: `비법 ${r.number}. ${r.title}`,
+      description: `${r.subtitle} — ${r.after}`,
+    },
+  }));
+
+  const postItems = posts.slice(0, 50).map((p, i) => ({
+    "@type": "ListItem",
+    position: builtInItems.length + i + 1,
+    url: `${SITE_URL}${postHref(p.id)}`,
+    name: postTitle(p),
+    ...(p.kind === "recipe"
+      ? {
+          item: {
+            "@type": "TechArticle",
+            headline: postTitle(p),
+            url: `${SITE_URL}${postHref(p.id)}`,
+            description: excerpt(p, 200),
+            datePublished: p.created_at,
+            ...(p.recipe?.tags?.length ? { keywords: p.recipe.tags.join(", ") } : {}),
+          },
+        }
+      : {}),
+  }));
+
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -255,30 +307,18 @@ export function recipeListJsonLd(posts: MessageView[], pageUrl: string, pageName
         "@id": `${pageUrl}#page`,
         url: pageUrl,
         name: pageName,
+        ...(pageDescription ? { description: pageDescription } : {}),
         inLanguage: "ko-KR",
         isPartOf: { "@id": `${SITE_URL}/#website` },
         mainEntity: {
           "@type": "ItemList",
-          itemListElement: posts.slice(0, 50).map((p, i) => ({
-            "@type": "ListItem",
-            position: i + 1,
-            url: `${SITE_URL}${postHref(p.id)}`,
-            name: postTitle(p),
-            ...(p.kind === "recipe"
-              ? {
-                  item: {
-                    "@type": "TechArticle",
-                    headline: postTitle(p),
-                    url: `${SITE_URL}${postHref(p.id)}`,
-                    description: excerpt(p, 200),
-                    datePublished: p.created_at,
-                    ...(p.recipe?.tags?.length ? { keywords: p.recipe.tags.join(", ") } : {}),
-                  },
-                }
-              : {}),
-          })),
+          name: `${pageName} — 실전 성공 비법 7선 + 사장님 따라하기`,
+          numberOfItems: builtInItems.length + postItems.length,
+          itemListElement: [...builtInItems, ...postItems],
         },
+        hasPart: builtInArticles.map((a) => ({ "@id": a["@id"] })),
       },
+      ...builtInArticles,
       breadcrumbJsonLd([
         { name: COMMUNITY_NAME, url: SITE_URL },
         { name: pageName, url: pageUrl },
@@ -336,23 +376,19 @@ export function manualJsonLd() {
           { "@type": "Thing", name: "AI 비서로 창고 프로그램 고쳐 쓰기" },
         ],
         articleBody,
-        hasPart: MANUAL_RECIPES.map((r) => ({
-          "@type": "TechArticle",
-          "@id": `${url}#${r.id}`,
-          url: `${url}#${r.id}`,
-          headline: `비법 ${r.number}. ${r.title}`,
-          description: `${r.subtitle} — ${r.after}`,
-          inLanguage: "ko-KR",
-          isAccessibleForFree: true,
-          articleBody: `언제 쓰나요? ${r.when}\n\nAI한테 그대로 시킬 말: ${r.prompt}\n\n적용하면 이렇게 달라져요: ${r.after}`,
-        })),
+        mentions: {
+          "@type": "WebPage",
+          "@id": `${SITE_URL}${RECIPES_PATH}#page`,
+          url: `${SITE_URL}${RECIPES_PATH}`,
+          name: "따라하기(성공 비법) 모음 — 실전 성공 비법 7선",
+        },
         mainEntity: { "@id": `${url}#howto` },
       },
       {
         "@type": "HowTo",
         "@id": `${url}#howto`,
         name: "처음 시작하기 — 딱 3단계만 따라 하세요",
-        description: "무료 창고 프로그램을 받고, 내 AI 비서를 데려오고, 다른 사장님의 성공 비법을 복사해서 내 창고에 붙이는 3단계.",
+        description: "무료 창고 프로그램을 받고, 내 AI 비서를 데려오고, 따라하기 모음(/recipes)의 성공 비법을 복사해서 내 창고에 붙이는 3단계.",
         totalTime: "PT10M",
         isPartOf: { "@id": `${url}#article` },
         step: MANUAL_STEPS.map((s) => ({
@@ -365,6 +401,7 @@ export function manualJsonLd() {
             ...(s.actions ?? []).map((a) => a.title),
             s.tip ?? "",
             s.extraTip ? `${s.extraTip.title} ${s.extraTip.body}` : "",
+            s.link ? `${s.link.label}${s.link.desc ? ` — ${s.link.desc}` : ""}` : "",
           ]
             .filter(Boolean)
             .join(" "),

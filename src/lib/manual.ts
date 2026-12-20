@@ -1,6 +1,8 @@
 /**
- * 레시피 포함 매뉴얼 북 — /manual 페이지와 PDF(downloads/open-wms-manual-book.pdf)가
+ * 매뉴얼 북 — 메인(`/`)·`/manual` 페이지와 PDF(downloads/open-wms-manual-book.pdf)가
  * 같은 문구를 쓰도록 한곳에 모은 내용입니다.
+ * 실전 성공 비법(레시피) 7선(MANUAL_RECIPES)은 매뉴얼 북 본문에서 빼고
+ * 따라하기 모음(`/recipes`) 페이지에서 보여 줍니다.
  *
  * ⚠️ 눈높이 규칙: 사용자 본문에 개발자 용어(API·웹훅·토큰·curl·스레드·커스터마이징·모듈·SQL 등)를
  *    쓰지 않습니다. 초등학생도 5초 만에 읽고 따라 할 수 있는 말로만 씁니다.
@@ -8,12 +10,15 @@
 
 import { SITE_HOST } from "@/lib/site";
 
-export const MANUAL_TITLE = "레시피 포함 매뉴얼 북";
+export const MANUAL_TITLE = "창고 프로그램 매뉴얼 북";
 export const MANUAL_SUBTITLE = "초등학생도 5초면 이해해요";
 export const MANUAL_DESCRIPTION =
-  "공짜 창고 프로그램을 내 가게에 맞게, 내 AI 비서한테 말로 시켜서 고쳐 쓰는 3단계 시작법과 바로 복사해서 써먹는 실전 성공 비법(레시피) 7선, 막혔을 때 해결하는 법을 담은 매뉴얼 북.";
+  "공짜 창고 프로그램을 내 가게에 맞게, 내 AI 비서한테 말로 시켜서 고쳐 쓰는 3단계 시작법과 막혔을 때 해결하는 법을 담은 매뉴얼 북. 따라해서 바로 써먹는 실전 성공 비법(레시피) 7선은 따라하기 모음(/recipes)에서 볼 수 있어요.";
 
 export const MANUAL_URL_PATH = "/manual";
+
+/** 따라하기 모음 페이지 주소 — 매뉴얼 북 2장 3단계와 푸터·JSON-LD 가 함께 씁니다. */
+export const RECIPES_PATH = "/recipes";
 
 export type ManualChapter = {
   id: string;
@@ -41,13 +46,6 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
   {
     id: "chapter-3",
     number: 3,
-    emoji: "💡",
-    title: "바로 복사해서 써먹는 실전 성공 비법(레시피) 7선",
-    short: "복사해서 바로 쓰는 비법 7개",
-  },
-  {
-    id: "chapter-4",
-    number: 4,
     emoji: "🆘",
     title: "막혔을 때 해결하는 법 (#도와주세요)",
     short: "아플 때 보는 응급 처치",
@@ -97,6 +95,8 @@ export type ManualStep = {
   tip?: string;
   /** 두 번째 팁 박스 — 클로드 웹(claude.ai) 403 안내처럼 따로 눈에 띄게 보여 줄 내용 */
   extraTip?: { title: string; body: string; copy?: { label: string; text: string } };
+  /** 단계 아래에 크게 보여 줄 바로 가기 버튼 (예: 💡 따라하기 모음 보러가기 (/recipes)) */
+  link?: { href: string; label: string; desc?: string };
 };
 
 export const MANUAL_STEPS: ManualStep[] = [
@@ -147,7 +147,7 @@ export const MANUAL_STEPS: ManualStep[] = [
     emoji: "📋",
     title: "다른 사장님 비법 복사해서 내 창고에 붙이기",
     lead:
-      "이제 내 창고를 내 입맛대로 고쳐 써요. 3장에 있는 성공 비법(레시피)이나 위쪽 [따라하기] 메뉴에 올라온 다른 사장님 비법을 골라요.",
+      "이제 내 창고를 내 입맛대로 고쳐 써요. 따라하기 모음(/recipes)에 있는 성공 비법(레시피) 7선이나 다른 사장님이 올린 비법을 골라요.",
     actions: [
       { title: "마음에 드는 비법을 골라요." },
       { title: "[📋 이 말 그대로 복사하기]를 눌러요." },
@@ -155,10 +155,15 @@ export const MANUAL_STEPS: ManualStep[] = [
       { title: "AI가 고쳐 주면, 시키는 대로 화면을 새로 열어 확인해요." },
     ],
     tip: "'이거 고쳐줘'처럼 내 말로 바꿔 말해도 좋아요. 잘 안 되면 '다시 해줘'라고 말하면 돼요.",
+    link: {
+      href: RECIPES_PATH,
+      label: "💡 따라하기 모음 보러가기 (/recipes)",
+      desc: "실전 성공 비법(레시피) 7선과 다른 사장님이 올린 따라하기를 한곳에서 볼 수 있어요.",
+    },
   },
 ];
 
-/* ── 3장 — 실전 성공 비법(레시피) 7선 ─────────────────────────────── */
+/* ── 따라하기 모음(/recipes) — 실전 성공 비법(레시피) 7선 ────────────── */
 
 export type ManualRecipe = {
   id: string;
@@ -268,7 +273,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
   },
 ];
 
-/* ── 4장 — 막혔을 때 해결하는 법 ─────────────────────────────────── */
+/* ── 3장 — 막혔을 때 해결하는 법 ─────────────────────────────────── */
 
 export const MANUAL_HELP_INTRO =
   "처음에는 누구나 막혀요. 막혔을 때는 두 가지만 기억하세요. ① 화면이 이상하면 캡처해서 내 AI 비서한테 '이거 고쳐줘'라고 시키고, ② 그래도 안 되면 #도와주세요 방에 물어보세요.";
@@ -297,7 +302,7 @@ export const MANUAL_HELP_ROOM_TIP =
 
 export const MANUAL_CLOSING = "여기까지 왔으면 이제 시작할 준비가 다 됐어요. 1장부터 천천히 따라 해 보세요!";
 
-/** JSON-LD·PDF용 평문 요약 (매뉴얼 북 전체 흐름) */
+/** JSON-LD·PDF용 평문 요약 (매뉴얼 북 3장 흐름 + 따라하기 모음 안내) */
 export function manualArticleBody(): string {
   const parts: string[] = [];
   parts.push(`1장. 이 모임은 뭐 하는 곳인가요? ${CHAPTER1_SUMMARY} ${CHAPTER1_CARDS.map((c) => `${c.title}: ${c.desc}`).join(" ")}`);
@@ -306,16 +311,17 @@ export function manualArticleBody(): string {
       const extra = s.prompt ? ` AI한테 그대로 시킬 말: ${s.prompt}` : "";
       const acts = s.actions ? ` ${s.actions.map((a) => a.title).join(" ")}` : "";
       const tip = s.extraTip ? ` ${s.extraTip.title} ${s.extraTip.body}` : "";
-      return `${s.number}단계 ${s.title}: ${s.lead}${extra}${acts}${tip}`;
+      const link = s.link ? ` ${s.link.label}${s.link.desc ? ` — ${s.link.desc}` : ""}` : "";
+      return `${s.number}단계 ${s.title}: ${s.lead}${extra}${acts}${tip}${link}`;
     }).join(" ")}`,
   );
   parts.push(
-    `3장. 실전 성공 비법(레시피) 7선. ${MANUAL_RECIPES.map(
-      (r) => `비법 ${r.number} ${r.title}(언제 쓰나요? ${r.when} / AI한테 그대로 시킬 말: ${r.prompt} / 적용하면 이렇게 달라져요: ${r.after})`,
-    ).join(" ")}`,
+    `3장. 막혔을 때 해결하는 법(#도와주세요). ${MANUAL_HELP_AI_STEP_TITLE}: ${MANUAL_HELP_AI_PROMPT} ${MANUAL_HELP_ROOM_TITLE}: ${MANUAL_HELP_ROOM_STEPS.join(" ")}`,
   );
   parts.push(
-    `4장. 막혔을 때 해결하는 법(#도와주세요). ${MANUAL_HELP_AI_STEP_TITLE}: ${MANUAL_HELP_AI_PROMPT} ${MANUAL_HELP_ROOM_TITLE}: ${MANUAL_HELP_ROOM_STEPS.join(" ")}`,
+    `따라하기 모음(/recipes). ${MANUAL_RECIPE_INTRO} ${MANUAL_RECIPES.map(
+      (r) => `비법 ${r.number} ${r.title}(언제 쓰나요? ${r.when} / AI한테 그대로 시킬 말: ${r.prompt} / 적용하면 이렇게 달라져요: ${r.after})`,
+    ).join(" ")}`,
   );
   return parts.join("\n\n");
 }

@@ -10,7 +10,7 @@ import { COMMUNITY_NAME, SITE_URL } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
 const PAGE_TITLE = `${MANUAL_TITLE} — ${MANUAL_SUBTITLE} · ${COMMUNITY_NAME}`;
-const PAGE_DESCRIPTION = `${MANUAL_DESCRIPTION} 공짜 창고 프로그램 받기 → 내 AI 비서 데려오기 → 성공 비법(레시피) 7선 복사해서 붙이기 → 막히면 #도와주세요.`;
+const PAGE_DESCRIPTION = `${MANUAL_DESCRIPTION} 공짜 창고 프로그램 받기 → 내 AI 비서 데려오기 → 따라하기 모음(/recipes)에서 성공 비법 복사해서 붙이기 → 막히면 #도와주세요.`;
 
 export function generateMetadata(): Metadata {
   const url = `${SITE_URL}/`;

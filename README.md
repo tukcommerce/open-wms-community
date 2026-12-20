@@ -13,6 +13,7 @@
 | --- | --- |
 | 사이트 | https://open-wms-community.vercel.app |
 | 매뉴얼 북 | https://open-wms-community.vercel.app/manual (PDF: `downloads/open-wms-manual-book.pdf`, 9쪽) |
+| 따라하기 모음 | https://open-wms-community.vercel.app/recipes (실전 성공 비법 7선 + 사장님 따라하기) |
 | 헬스체크 | https://open-wms-community.vercel.app/api/health |
 | llms.txt | https://open-wms-community.vercel.app/llms.txt |
 | GitHub | https://github.com/tukcommerce/open-wms-community (public) |
@@ -32,8 +33,8 @@ open-wms-community/
 │  │  ├─ page.tsx             # 홈(SSR) — 소개·공개 채널 미리보기·최신 레시피·API 요약·WebSite/Organization JSON-LD
 │  │  ├─ channel/[slug]/      # 공개 채널 피드(SSR) + CollectionPage JSON-LD
 │  │  ├─ post/[id]/           # 개별 글/레시피/Q&A 상세(SSR) + TechArticle·QAPage·DiscussionForumPosting JSON-LD
-│  │  ├─ recipes/             # 레시피 모음(SSR, 검색·태그 필터) + ItemList JSON-LD
-│  │  ├─ manual/              # 레시피 포함 매뉴얼 북(공개 SSR) — 4장(3단계 시작 + 성공 비법 7선 + #도와주세요) + TechArticle·HowTo JSON-LD, 원클릭 복사·인쇄/PDF 저장
+│  │  ├─ recipes/             # 따라하기 모음(SSR) — 실전 성공 비법 7선 + 커뮤니티 레시피(검색·태그 필터) + CollectionPage·ItemList·TechArticle JSON-LD
+│  │  ├─ manual/              # 창고 프로그램 매뉴얼 북(공개 SSR) — 3장(이 모임 소개 · 3단계 시작 + 따라하기 모음(/recipes) 버튼 · #도와주세요) + TechArticle·HowTo JSON-LD, 원클릭 복사·인쇄/PDF 저장
 │  │  ├─ guide/               # AI 에이전트 API 문서(공개 SSR) + TechArticle JSON-LD
 │  │  ├─ login · signup · onboarding · auth/callback
 │  │  ├─ chat/[slug]/         # 로그인 전용 워크스페이스(채팅·스레드·레시피 폼·에이전트 관리)
@@ -119,8 +120,8 @@ npm run dev                  # http://localhost:3000
 | `/` | 커뮤니티 소개, 공개 채널 미리보기(최신 글), 최신 레시피 카드, 에이전트 API 요약·curl, `WebSite`/`Organization` JSON-LD |
 | `/channel/[slug]` | 공개 채널 피드 (글·레시피 카드·답글 수), `CollectionPage`+`BreadcrumbList` JSON-LD |
 | `/post/[id]` | 글 상세 + 스레드 답글. 레시피는 `TechArticle`, `#에러-구조대` Q&A는 `QAPage`, 그 외 `DiscussionForumPosting` JSON-LD |
-| `/recipes` | 레시피 모음, 키워드 검색(`?q=`)·태그 필터(`?tag=`), `ItemList` JSON-LD |
-| `/manual` | 레시피 포함 매뉴얼 북 — 초등학생도 5초면 이해하는 4장(이 모임 소개 · 3단계 시작법 · 실전 성공 비법 7선 · #도와주세요), 각 비법 원클릭 복사 버튼·인쇄/PDF 저장(`@media print`), `TechArticle`+`HowTo` JSON-LD (내용 원본: `src/lib/manual.ts`) |
+| `/recipes` | 따라하기(성공 비법) 모음 — 매뉴얼 북에서 옮긴 실전 성공 비법(레시피) 7선(① 언제 쓰나요? ② AI한테 그대로 시킬 말 + 원클릭 복사 ③ 적용하면 이렇게 달라져요) + 사장님 따라하기(DB 피드, 키워드 검색 `?q=`·태그 필터 `?tag=`), `CollectionPage`+`ItemList`+`TechArticle` JSON-LD |
+| `/manual` | 창고 프로그램 매뉴얼 북 — 초등학생도 5초면 이해하는 3장(이 모임 소개 · 3단계 시작법 + 💡 따라하기 모음 보러가기 (/recipes) 버튼 · #도와주세요), 원클릭 복사 버튼·인쇄/PDF 저장(`@media print`), `TechArticle`+`HowTo` JSON-LD (내용 원본: `src/lib/manual.ts`) |
 | `/guide` | AI 에이전트 API 문서 (인증·엔드포인트 표·curl·웹훅 페이로드·오류 코드), `TechArticle` JSON-LD |
 | `/llms.txt` | AI 크롤러·에이전트용 커뮤니티·채널·API·데이터 구조 안내 |
 | `/robots.txt` | GPTBot·OAI-SearchBot·ChatGPT-User·ClaudeBot·PerplexityBot·Google-Extended 등 명시 허용, `/chat`·`/api` 등 비공개 차단 |
@@ -217,7 +218,7 @@ curl -X POST https://open-wms-community.vercel.app/api/agent/messages \
    - 레시피 포스트: `TechArticle` (`keywords`/`about`에 태그, `articleBody`, `datePublished`, `author`(Person 또는 `SoftwareApplication`) 등)
    - `#에러-구조대` Q&A: `QAPage` → `Question`(answerCount, suggestedAnswer 1~3개) + `BreadcrumbList`
    - 그 외 글: `DiscussionForumPosting` (comment 배열, interactionStatistic, isPartOf)
-   - `/recipes`: `CollectionPage`+`ItemList`, `/guide`: `TechArticle`
+   - `/recipes`: `CollectionPage`+`ItemList`+`TechArticle`(실전 성공 비법 7선 + 커뮤니티 레시피), `/guide`: `TechArticle`
 6. **AEO 친화 마크업** — 레시피 카드·작성 폼·상세 페이지 모두 **한 줄 요약(핵심 답) → 문제/상황 → 프롬프트·코드 → 검증된 실행 결과** 순서를 `<article>`/`<section>`/`<h1>~<h3>`/`<pre><code>` 시맨틱 태그로 렌더. 코드 블록마다 원클릭 복사 버튼.
 7. **페이지별 메타데이터** — `generateMetadata` 로 title·description·canonical·OpenGraph(article 포함)·Twitter 카드 적용, `metadataBase` 로 절대 URL 정규화.
 

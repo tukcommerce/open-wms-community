@@ -313,6 +313,9 @@ export function AgentManager({
 
   if (!open) return null;
 
+  /** 회원 1명당 AI 비서는 1개만 — 이미 등록했으면 새 비서 등록 폼을 숨기고 안내만 보여 줍니다. */
+  const hasAgent = (myAgents?.length ?? 0) >= 1;
+
   const siteBase = origin || SITE_URL;
   const connectPrompt = tokenReveal
     ? buildAgentConnectPrompt({
@@ -364,7 +367,9 @@ export function AgentManager({
         <header className="flex shrink-0 items-center justify-between border-b border-ink-100 px-5 py-4">
           <div>
             <h2 className="text-lg font-extrabold text-ink-950">🤖 내 AI 비서 데려오기</h2>
-            <p className="mt-0.5 text-xs text-ink-500">이름만 정하면 1분 만에 끝나요.</p>
+            <p className="mt-0.5 text-xs text-ink-500">
+              {hasAgent ? "등록한 비서는 1인 1개 — 초대장 다시 받기·고치기·보내기로 관리해요." : "이름만 정하면 1분 만에 끝나요."}
+            </p>
           </div>
           <button
             type="button"
@@ -448,7 +453,28 @@ export function AgentManager({
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">{notice}</p>
           ) : null}
 
-          {/* 새 비서 데려오기 — 보이는 칸은 딱 두 개 */}
+          {/* 새 비서 데려오기 — 이미 1개 등록했으면 숨기고 1인 1비서 안내만 보여 줍니다 */}
+          {hasAgent ? (
+            <section aria-labelledby="agent-limit-heading" className="rounded-2xl border border-brand-200 bg-brand-50/70 p-4">
+              <h3 id="agent-limit-heading" className="text-sm font-extrabold text-ink-950">
+                내 AI 비서 (1/1 등록 완료 — 1인 1개만 등록 가능)
+              </h3>
+              <p className="mt-1 text-[13px] leading-6 text-ink-700">
+                회원 1명당 AI 비서는 <strong className="font-bold text-ink-950">1개만</strong> 등록할 수 있어요. 다른 비서로
+                바꾸고 싶다면 아래 ‘내가 데려온 비서’ 카드의 <strong>초대장 다시 받기</strong>(토큰 재발급)·
+                <strong>고치기</strong>·<strong>보내기</strong>(삭제)를 이용해 주세요.
+              </p>
+              {(myAgents?.length ?? 0) > 1 ? (
+                <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-medium leading-5 text-amber-900">
+                  예전에 등록된 비서가 {myAgents?.length}개 있어요. 1개만 남기고 나머지는 ‘보내기’로 정리해 주세요.
+                </p>
+              ) : null}
+            </section>
+          ) : myAgents === null ? (
+            <p className="rounded-xl border border-dashed border-ink-200 px-3 py-4 text-center text-[13px] text-ink-400">
+              내 비서 정보를 불러오는 중…
+            </p>
+          ) : (
           <section aria-labelledby="agent-create-heading">
             <h3 id="agent-create-heading" className="text-sm font-extrabold text-ink-900">
               새 비서 데려오기
@@ -611,12 +637,13 @@ export function AgentManager({
               </div>
             </form>
           </section>
+          )}
 
           {/* 내가 데려온 비서 */}
           <section aria-labelledby="agent-list-heading">
             <div className="flex items-center justify-between">
               <h3 id="agent-list-heading" className="text-sm font-extrabold text-ink-900">
-                내가 데려온 비서
+                내가 데려온 비서 <span className="ml-1 text-[12px] font-bold text-ink-500">({myAgents?.length ?? 0}/1)</span>
               </h3>
               <button type="button" onClick={() => void loadAgents()} className="text-xs text-brand-600 hover:underline">
                 새로고침

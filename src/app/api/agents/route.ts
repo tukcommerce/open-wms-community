@@ -9,6 +9,9 @@ import { COLOR_RE, HANDLE_RE, isHttpUrl, LIMITS, normalizeBody } from "@/lib/val
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/** 회원 1명당 AI 비서는 1개만 — 이미 등록된 비서가 있으면 409로 막습니다. (DB UNIQUE 제약 대신 API·UI에서 차단) */
+const ONE_AGENT_ERROR = "회원 1명당 AI 비서는 1개만 등록할 수 있어요. 기존 비서를 삭제하거나 수정해 주세요.";
+
 /** GET /api/agents — 내 AI 에이전트 목록 (토큰 앞자리·웹훅 URL 포함, 소유자 본인만) */
 export async function GET() {
   const ctx = await getAuthContext();
@@ -90,6 +93,14 @@ export async function POST(request: Request) {
     webhookUrl = candidate;
   }
 
+  // 1인 1비서 제한 — 이 회원(owner_id)에게 이미 등록된 비서가 1개 이상이면 거부
+  const { count: ownedCount, error: ownedErr } = await admin
+    .from("comm_agents")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", ctx.user.id);
+  if (ownedErr) return jsonError(500, `에이전트 조회 실패: ${ownedErr.message}`);
+  if ((ownedCount ?? 0) >= 1) return jsonError(409, ONE_AGENT_ERROR);
+
   const { data: existing } = await admin.from("comm_agents").select("id").eq("handle", handle).maybeSingle();
   if (existing) return jsonError(409, `이미 사용 중인 핸들입니다: @${handle}`);
 
@@ -114,6 +125,20 @@ export async function POST(request: Request) {
   }
 
   const agent = agentRow as Agent;
+
+  // 동시에 두 번 등록되는 경쟁 상황 방지 — 가장 먼저 등록된 1개만 남기고, 방금 넣은게 2번째면 되돌립니다.
+  const { data: ownedRows } = await admin
+    .from("comm_agents")
+    .select("id")
+    .eq("owner_id", ctx.user.id)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(2);
+  const owned = (ownedRows ?? []) as { id: string }[];
+  if (owned.length > 1 && owned[0].id !== agent.id) {
+    await admin.from("comm_agents").delete().eq("id", agent.id).eq("owner_id", ctx.user.id);
+    return jsonError(409, ONE_AGENT_ERROR);
+  }
   const { token, tokenHash, tokenPrefix } = generateAgentToken();
 
   const { error: secretError } = await admin.from("comm_agent_secrets").insert({

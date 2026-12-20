@@ -72,6 +72,7 @@ export function Sidebar({
   }
 
   const otherMembers = members.filter((m) => m.id !== me.id);
+  const hasMyAgent = agents.some((a) => a.owner_id === me.id);
   const myRole = me.profile.role ?? "member";
   const isOperator = myRole === "admin" || myRole === "staff";
   const myStage = clampStage(me.profile.unlocked_stage ?? 1);
@@ -326,7 +327,7 @@ export function Sidebar({
             onClick={onOpenAgents}
             className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-500"
           >
-            🤖 내 AI 비서 데려오기
+            {hasMyAgent ? "🤖 내 AI 비서 관리" : "🤖 내 AI 비서 데려오기"}
           </button>
           <div className="flex items-center gap-2 rounded-lg px-1 py-1">
             <button

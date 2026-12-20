@@ -287,17 +287,25 @@ export function recipeListJsonLd(posts: MessageView[], pageUrl: string, pageName
   };
 }
 
+/**
+ * 메인 랜딩(`/`) = 레시피 포함 매뉴얼 북.
+ * WebSite·Organization + TechArticle + HowTo 를 하나의 그래프로 통합합니다.
+ * (/manual 은 같은 뷰를 렌더링하되 canonical 을 `/` 로 두므로 같은 그래프를 씁니다.)
+ */
 export function manualJsonLd() {
-  const url = `${SITE_URL}/manual`;
+  const url = `${SITE_URL}/`;
   const articleBody = manualArticleBody();
+  const websiteGraph = websiteJsonLd()["@graph"];
   return {
     "@context": "https://schema.org",
     "@graph": [
+      ...websiteGraph,
       {
         "@type": "TechArticle",
         "@id": `${url}#article`,
         url,
         mainEntityOfPage: url,
+        isPartOf: { "@id": `${SITE_URL}/#website` },
         headline: `${MANUAL_TITLE} — 창고 프로그램 무료로 고쳐 쓰는 모임 (Open WMS)`,
         alternativeHeadline: "초등학생도 5초면 이해하는 창고 프로그램 사용 설명서",
         description: MANUAL_DESCRIPTION,
@@ -338,32 +346,31 @@ export function manualJsonLd() {
           isAccessibleForFree: true,
           articleBody: `언제 쓰나요? ${r.when}\n\nAI한테 그대로 시킬 말: ${r.prompt}\n\n적용하면 이렇게 달라져요: ${r.after}`,
         })),
-        mainEntity: {
-          "@type": "HowTo",
-          name: "처음 시작하기 — 딱 3단계만 따라 하세요",
-          description: "무료 창고 프로그램을 받고, 내 AI 비서를 데려오고, 다른 사장님의 성공 비법을 복사해서 내 창고에 붙이는 3단계.",
-          totalTime: "PT10M",
-          step: MANUAL_STEPS.map((s) => ({
-            "@type": "HowToStep",
-            position: s.number,
-            name: `${s.number}단계. ${s.title}`,
-            text: [
-              s.lead,
-              ...(s.prompt ? [`AI한테 그대로 시킬 말: ${s.prompt}`] : []),
-              ...(s.actions ?? []).map((a) => a.title),
-              s.tip ?? "",
-              s.extraTip ? `${s.extraTip.title} ${s.extraTip.body}` : "",
-            ]
-              .filter(Boolean)
-              .join(" "),
-            url: `${url}#step-${s.number}`,
-          })),
-        },
+        mainEntity: { "@id": `${url}#howto` },
       },
-      breadcrumbJsonLd([
-        { name: COMMUNITY_NAME, url: SITE_URL },
-        { name: "매뉴얼 북", url },
-      ]),
+      {
+        "@type": "HowTo",
+        "@id": `${url}#howto`,
+        name: "처음 시작하기 — 딱 3단계만 따라 하세요",
+        description: "무료 창고 프로그램을 받고, 내 AI 비서를 데려오고, 다른 사장님의 성공 비법을 복사해서 내 창고에 붙이는 3단계.",
+        totalTime: "PT10M",
+        isPartOf: { "@id": `${url}#article` },
+        step: MANUAL_STEPS.map((s) => ({
+          "@type": "HowToStep",
+          position: s.number,
+          name: `${s.number}단계. ${s.title}`,
+          text: [
+            s.lead,
+            ...(s.prompt ? [`AI한테 그대로 시킬 말: ${s.prompt}`] : []),
+            ...(s.actions ?? []).map((a) => a.title),
+            s.tip ?? "",
+            s.extraTip ? `${s.extraTip.title} ${s.extraTip.body}` : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
+          url: `${url}#step-${s.number}`,
+        })),
+      },
     ],
   };
 }

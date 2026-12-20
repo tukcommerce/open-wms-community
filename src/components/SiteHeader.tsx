@@ -31,14 +31,11 @@ export async function SiteHeader() {
           >
             대화방
           </Link>
-          <Link href="/recipes" className="hidden rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 sm:inline-flex">
-            따라하기
-          </Link>
           <Link
-            href="/manual"
-            className="rounded-md px-2.5 py-1.5 font-bold text-brand-700 hover:bg-brand-50 hover:text-brand-800"
+            href="/recipes"
+            className="hidden rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 sm:inline-flex"
           >
-            📖 매뉴얼 북
+            따라하기
           </Link>
           <Link href="/guide" className="hidden rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 lg:inline-flex">
             사용법
@@ -48,14 +45,9 @@ export async function SiteHeader() {
               {nickname ? `${nickname} · 내 대화방` : "내 대화방 열기"}
             </Link>
           ) : (
-            <>
-              <Link href="/login" className="ml-1 rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900">
-                로그인
-              </Link>
-              <Link href="/signup" className="btn-primary ml-1 !py-1.5">
-                시작하기
-              </Link>
-            </>
+            <Link href="/login" className="ml-1 rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900">
+              로그인
+            </Link>
           )}
         </nav>
       </div>

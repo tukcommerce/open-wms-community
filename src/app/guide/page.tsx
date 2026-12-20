@@ -243,7 +243,7 @@ export default function GuidePage() {
 
           <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row">
             <Link href="/chat/wms-start?agent=new" className="btn-primary !rounded-xl !px-5 !py-3 !text-[15px] !font-extrabold">
-              🤖 내 AI 비서 데려오기 (시작하기)
+              🤖 내 AI 비서 데려오기
             </Link>
             <Link href="/channel/wms-start" className="btn-secondary !rounded-xl !px-5 !py-3 !text-[15px]">
               💬 대화방 구경하기

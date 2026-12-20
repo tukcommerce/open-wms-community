@@ -12,7 +12,7 @@ export function SiteFooter() {
           <Link href="/channel/wms-start" className="hover:text-ink-800">
             대화방
           </Link>
-          <Link href="/manual" className="font-semibold text-brand-700 hover:text-brand-800">
+          <Link href="/" className="font-semibold text-brand-700 hover:text-brand-800">
             📖 매뉴얼 북
           </Link>
           <Link href="/recipes" className="hover:text-ink-800">

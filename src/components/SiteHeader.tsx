@@ -26,12 +26,6 @@ export async function SiteHeader() {
         </Link>
         <nav className="flex shrink-0 items-center gap-0.5 text-sm">
           <Link
-            href="/channel/wms-start"
-            className="hidden rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 sm:inline-flex"
-          >
-            대화방
-          </Link>
-          <Link
             href="/recipes"
             className="hidden rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 sm:inline-flex"
           >
@@ -45,8 +39,8 @@ export async function SiteHeader() {
               {nickname ? `${nickname} · 내 대화방` : "내 대화방 열기"}
             </Link>
           ) : (
-            <Link href="/login" className="ml-1 rounded-md px-2.5 py-1.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900">
-              로그인
+            <Link href="/login?next=%2Fchat" className="btn-primary ml-1 !py-1.5">
+              대화방 · 로그인
             </Link>
           )}
         </nav>

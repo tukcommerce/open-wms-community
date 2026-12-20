@@ -9,9 +9,6 @@ export function SiteFooter() {
           © 2026 {COMMUNITY_NAME} <span className="text-xs text-ink-400">({BRAND_SUB})</span>
         </p>
         <nav className="flex flex-wrap gap-4">
-          <Link href="/channel/wms-start" className="hover:text-ink-800">
-            대화방
-          </Link>
           <Link href="/" className="font-semibold text-brand-700 hover:text-brand-800">
             📖 매뉴얼 북
           </Link>
@@ -20,6 +17,9 @@ export function SiteFooter() {
           </Link>
           <Link href="/guide" className="hover:text-ink-800">
             사용법
+          </Link>
+          <Link href="/chat" className="hover:text-ink-800">
+            내 대화방
           </Link>
         </nav>
       </div>

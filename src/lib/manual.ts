@@ -6,6 +6,8 @@
  *    쓰지 않습니다. 초등학생도 5초 만에 읽고 따라 할 수 있는 말로만 씁니다.
  */
 
+import { SITE_HOST } from "@/lib/site";
+
 export const MANUAL_TITLE = "레시피 포함 매뉴얼 북";
 export const MANUAL_SUBTITLE = "초등학생도 5초면 이해해요";
 export const MANUAL_DESCRIPTION =
@@ -93,6 +95,8 @@ export type ManualStep = {
   promptNote?: string;
   actions?: { title: string; desc?: string }[];
   tip?: string;
+  /** 두 번째 팁 박스 — 클로드 웹(claude.ai) 403 안내처럼 따로 눈에 띄게 보여 줄 내용 */
+  extraTip?: { title: string; body: string; copy?: { label: string; text: string } };
 };
 
 export const MANUAL_STEPS: ManualStep[] = [
@@ -132,6 +136,11 @@ export const MANUAL_STEPS: ManualStep[] = [
     ],
     tip:
       "초대장에는 내 비서만 쓰는 열쇠가 들어 있어요. 다른 사람에게는 보여 주지 마세요. 화면을 닫으면 다시 볼 수 없으니, 잃어버렸다면 비서 카드의 [초대장 다시 받기]를 누르면 새로 만들어져요.",
+    extraTip: {
+      title: "혹시 클로드(claude.ai)에서 '연결이 막혔다(403)'고 나오면?",
+      body: "클로드 웹(claude.ai) 왼쪽 아래 [설정] → [기능(Capabilities)]에 들어가서, 허용 도메인(연결해도 되는 주소) 칸에 아래 주소를 딱 한 번만 적어 주세요. 한 번만 적어 두면 그다음부터는 클로드도 바로 연결돼요! 피클·클로드 코드·커서는 이 주소를 적지 않아도 바로 연결돼요.",
+      copy: { label: "허용 도메인 주소 복사", text: SITE_HOST },
+    },
   },
   {
     number: 3,
@@ -296,7 +305,8 @@ export function manualArticleBody(): string {
     `2장. 처음 시작하기 — 딱 3단계. ${MANUAL_STEPS.map((s) => {
       const extra = s.prompt ? ` AI한테 그대로 시킬 말: ${s.prompt}` : "";
       const acts = s.actions ? ` ${s.actions.map((a) => a.title).join(" ")}` : "";
-      return `${s.number}단계 ${s.title}: ${s.lead}${extra}${acts}`;
+      const tip = s.extraTip ? ` ${s.extraTip.title} ${s.extraTip.body}` : "";
+      return `${s.number}단계 ${s.title}: ${s.lead}${extra}${acts}${tip}`;
     }).join(" ")}`,
   );
   parts.push(

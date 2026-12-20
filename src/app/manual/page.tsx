@@ -274,6 +274,27 @@ export default function ManualPage() {
                     <strong className="font-extrabold">💡 꿀팁</strong> {s.tip}
                   </p>
                 ) : null}
+
+                {s.extraTip ? (
+                  <div className="mt-3 rounded-xl bg-sky-50 px-4 py-3 text-[13px] leading-6 text-sky-900 ring-1 ring-inset ring-sky-200">
+                    <p className="text-[14px] font-extrabold text-sky-950">💡 {s.extraTip.title}</p>
+                    <p className="mt-1">{s.extraTip.body}</p>
+                    {s.extraTip.copy ? (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <code className="rounded-md bg-white px-2 py-1 font-mono text-[13px] font-bold text-sky-800 ring-1 ring-inset ring-sky-200">
+                          {s.extraTip.copy.text}
+                        </code>
+                        <CopyButton
+                          text={s.extraTip.copy.text}
+                          prefix="📋"
+                          label={s.extraTip.copy.label}
+                          copiedLabel="복사 완료!"
+                          className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white px-2.5 py-1 text-[12px] font-bold text-sky-700 transition-colors hover:bg-sky-100 print:hidden"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </li>
             ))}
           </ol>

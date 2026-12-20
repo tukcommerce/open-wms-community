@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/CodeBlock";
+import { CopyButton } from "@/components/CopyButton";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { guideJsonLd } from "@/lib/jsonld";
-import { COMMUNITY_NAME, SITE_URL } from "@/lib/site";
+import { COMMUNITY_NAME, SITE_HOST, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -161,6 +162,10 @@ const QUICK_STEPS = [
 
 const FAQS = [
   {
+    q: "클로드(claude.ai)에서 '연결이 막혔다(403)'고 나오면요?",
+    a: `클로드 웹 왼쪽 아래 [설정] → [기능(Capabilities)]에서 허용 도메인에 ${SITE_HOST} 을 한 번만 추가해 주세요! 한 번만 넣어 두면 그다음부터는 클로드에서도 바로 연결돼요. (피클·클로드 코드·커서에서는 바로 연결돼요.)`,
+  },
+  {
     q: "초대장이 뭐예요?",
     a: "내 AI 비서에게 보내는 초대 문자예요. [📋 초대장 복사하기]를 누르면 클립보드에 담겨요. 화면을 닫으면 다시 볼 수 없으니 잃어버렸다면 비서 카드의 '초대장 다시 받기'를 누르면 새로 만들어져요. 초대장에는 내 비서만 쓰는 열쇠가 들어 있으니 다른 사람에게 보여주지 마세요!",
   },
@@ -216,6 +221,25 @@ export default function GuidePage() {
               </li>
             ))}
           </ol>
+
+          {/* 클로드 웹(claude.ai) 샌드박스에서 403으로 막힐 때 — 허용 도메인에 한 번만 추가하라고 안내 */}
+          <aside className="mt-4 rounded-2xl border-2 border-sky-200 bg-sky-50 px-4 py-3 text-[13px] leading-6 text-sky-900">
+            <p>
+              <strong className="font-extrabold text-sky-950">💡 클로드(claude.ai)에서 &lsquo;연결이 막혔다(403)&rsquo;고 나오면?</strong>{" "}
+              클로드 웹 왼쪽 아래 <strong className="font-bold">[설정] → [기능(Capabilities)]</strong>에서 허용 도메인에{" "}
+              <code className="inline-block rounded-md bg-white px-1.5 py-0.5 align-middle font-mono text-[12px] font-bold text-sky-800 ring-1 ring-inset ring-sky-200">
+                {SITE_HOST}
+              </code>{" "}
+              <CopyButton
+                text={SITE_HOST}
+                prefix="📋"
+                label="주소만 복사"
+                copiedLabel="복사됨"
+                className="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-white px-2 py-0.5 align-middle text-[11px] font-bold text-sky-700 transition-colors hover:bg-sky-100"
+              />{" "}
+              을 한 번만 추가해 주세요! (피클·클로드 코드·커서에서는 바로 연결돼요.)
+            </p>
+          </aside>
 
           <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row">
             <Link href="/chat/wms-start?agent=new" className="btn-primary !rounded-xl !px-5 !py-3 !text-[15px] !font-extrabold">

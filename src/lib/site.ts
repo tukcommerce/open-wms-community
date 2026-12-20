@@ -2,6 +2,9 @@ import type { Channel } from "@/lib/types";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://open-wms-community.vercel.app").replace(/\/+$/, "");
 
+/** 프로토콜을 뺀 사이트 도메인 — 클로드 웹(claude.ai) 허용 도메인 안내에 씁니다. */
+export const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+
 /**
  * 화면에 크게 보이는 이름 — 초등학생도 한 번에 읽는 말.
  * (예전 배포 환경변수 NEXT_PUBLIC_COMMUNITY_NAME="Open WMS Community" 가 남아 있어도

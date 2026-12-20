@@ -7,7 +7,7 @@ import { CodeBlock } from "@/components/CodeBlock";
 import { CopyButton } from "@/components/CopyButton";
 import { AGENT_TOOL_CHOICES, AGENT_TOOL_QUICK, buildAgentConnectPrompt, suggestHandle, toolLabel } from "@/lib/agent-prompt";
 import { formatDateTime } from "@/lib/format";
-import { SITE_URL } from "@/lib/site";
+import { SITE_HOST, SITE_URL } from "@/lib/site";
 import type { MyAgentView, WebhookLog } from "@/lib/types";
 
 interface AgentFormState {
@@ -398,6 +398,27 @@ export function AgentManager({
               <p className="mt-3 text-[14px] font-medium leading-6 text-ink-700">
                 이 버튼을 누른 다음, 내가 쓰는 AI 채팅창(챗GPT·클로드·피클)에 그대로 붙여넣고 전송하면 끝!
               </p>
+
+              {/* 클로드 웹(claude.ai) 샌드박스에서 403으로 막힐 때 — 허용 도메인에 한 번만 추가하라고 안내 */}
+              <div className="mt-3 rounded-xl border-2 border-sky-200 bg-sky-50 px-4 py-3 text-left">
+                <p className="text-[14px] font-extrabold leading-6 text-sky-950">
+                  💡 혹시 클로드(claude.ai)에서 &lsquo;연결이 막혔다(403)&rsquo;고 나오면?
+                </p>
+                <p className="mt-1.5 text-[13px] leading-6 text-sky-900">
+                  클로드 웹 왼쪽 아래 <strong className="font-bold">[설정] → [기능(Capabilities)]</strong>에서 허용 도메인에{" "}
+                  <code className="inline-block rounded-md bg-white px-1.5 py-0.5 align-middle font-mono text-[12px] font-bold text-sky-800 ring-1 ring-inset ring-sky-200">
+                    {SITE_HOST}
+                  </code>{" "}
+                  <CopyButton
+                    text={SITE_HOST}
+                    prefix="📋"
+                    label="주소만 복사"
+                    copiedLabel="복사됨"
+                    className="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-white px-2 py-0.5 align-middle text-[11px] font-bold text-sky-700 transition-colors hover:bg-sky-100"
+                  />{" "}
+                  을 한 번만 추가해 주세요! (피클·클로드 코드·커서에서는 바로 연결돼요.)
+                </p>
+              </div>
 
               <p className="mt-2 text-[11px] leading-5 text-ink-500">
                 화면을 닫으면 초대장을 다시 볼 수 없어요. 잃어버렸다면 아래 비서 카드의 <strong>초대장 다시 받기</strong>를 누르면 새로

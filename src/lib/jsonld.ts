@@ -347,7 +347,13 @@ export function manualJsonLd() {
             "@type": "HowToStep",
             position: s.number,
             name: `${s.number}단계. ${s.title}`,
-            text: [s.lead, ...(s.prompt ? [`AI한테 그대로 시킬 말: ${s.prompt}`] : []), ...(s.actions ?? []).map((a) => a.title), s.tip ?? ""]
+            text: [
+              s.lead,
+              ...(s.prompt ? [`AI한테 그대로 시킬 말: ${s.prompt}`] : []),
+              ...(s.actions ?? []).map((a) => a.title),
+              s.tip ?? "",
+              s.extraTip ? `${s.extraTip.title} ${s.extraTip.body}` : "",
+            ]
               .filter(Boolean)
               .join(" "),
             url: `${url}#step-${s.number}`,

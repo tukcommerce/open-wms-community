@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getChannelBySlug, getChannelFeed } from "@/lib/data";
 import { getAuthContext } from "@/lib/auth";
+import { effectiveUnlockedStage } from "@/lib/stages";
 import { channelJsonLd } from "@/lib/jsonld";
 import { COMMUNITY_NAME, SITE_URL, channelHref, chatHref } from "@/lib/site";
 
@@ -35,16 +36,23 @@ export default async function ChannelPage({ params }: { params: Promise<{ slug: 
   const channel = await getChannelBySlug(slug);
   if (!channel) notFound();
 
-  const messages = await getChannelFeed(channel, 50);
-  const recipeCount = messages.filter((m) => m.kind === "recipe").length;
-
-  // 로그인 상태에 따라 하단 참여 배너 문구를 바꿉니다. (비로그인·크롤러는 기존 문구 그대로)
-  let loggedIn = false;
+  // 로그인 상태에 따라 하단 참여 배너 문구와 잠금 해제 단계를 정합니다. (비로그인·크롤러는 1단계 기준)
+  let ctx = null;
   try {
-    loggedIn = Boolean(await getAuthContext());
+    ctx = await getAuthContext();
   } catch {
-    loggedIn = false;
+    ctx = null;
   }
+  const loggedIn = Boolean(ctx);
+  const viewer = {
+    loggedIn,
+    unlockedStage: effectiveUnlockedStage(ctx?.profile ?? null),
+    userId: ctx?.user.id ?? null,
+    role: ctx?.profile.role ?? null,
+  };
+
+  const messages = await getChannelFeed(channel, 50, viewer.userId);
+  const recipeCount = messages.filter((m) => m.kind === "recipe").length;
 
   return (
     <>
@@ -73,7 +81,7 @@ export default async function ChannelPage({ params }: { params: Promise<{ slug: 
               아직 글이 없어요. 로그인하고 첫 글을 남겨 보세요.
             </p>
           ) : (
-            messages.map((m) => <MessageCard key={m.id} message={m} headingLevel={3} />)
+            messages.map((m) => <MessageCard key={m.id} message={m} headingLevel={3} viewer={viewer} />)
           )}
         </section>
 

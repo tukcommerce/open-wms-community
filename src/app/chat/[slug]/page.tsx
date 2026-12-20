@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Workspace } from "@/components/chat/Workspace";
 import { getAuthContext } from "@/lib/auth";
 import { getAgentsWithOwners, getChannelMessagesForChat, getChannels, getMembers } from "@/lib/data";
+import { syncMissionsForUser } from "@/lib/growth";
 import { isUuid } from "@/lib/service";
 
 export const dynamic = "force-dynamic";
@@ -47,18 +48,24 @@ export default async function ChatChannelPage({
     getMembers(),
   ]);
 
+  // 첫 3일 성장 미션 달성 확인 + 새로 달성한 미션 점수 지급 (업그레이드 전에는 조용히 건너뜀)
+  const synced = await syncMissionsForUser(ctx.user.id).catch(() => null);
+  const profile = synced?.profile ?? ctx.profile;
+  const missions = synced?.state ?? { greeting: false, agent: false, success: false, doneCount: 0 };
+
   const threadId = typeof sp.thread === "string" && isUuid(sp.thread) ? sp.thread : null;
   const openAgentModal = sp.agent === "new";
 
   return (
     <Workspace
-      me={{ id: ctx.user.id, email: ctx.user.email ?? null, profile: ctx.profile }}
+      me={{ id: ctx.user.id, email: ctx.user.email ?? null, profile }}
       initialChannelSlug={channel.slug}
       initialChannels={channels}
       initialMessages={messages}
       initialAgents={agents}
       initialMembers={members}
       initialThreadId={threadId}
+      initialMissions={missions}
       initialAgentManagerOpen={openAgentModal}
     />
   );

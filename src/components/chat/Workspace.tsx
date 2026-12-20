@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentManager } from "@/components/chat/AgentManager";
 import { Composer, type RecipeFormData } from "@/components/chat/Composer";
-import { ChatMessageItem } from "@/components/chat/MessageItem";
+import { ChatMessageItem, type ChatMessageViewer } from "@/components/chat/MessageItem";
+import { MissionChecklist } from "@/components/chat/MissionChecklist";
 import { Sidebar } from "@/components/chat/Sidebar";
 import { ThreadPanel } from "@/components/chat/ThreadPanel";
+import type { MissionState } from "@/lib/points";
+import { effectiveUnlockedStage } from "@/lib/stages";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AgentView, Channel, MessageView, MyAgentView, Profile, ReactionSummary } from "@/lib/types";
 
@@ -25,6 +28,7 @@ interface WorkspaceProps {
   initialAgents: AgentView[];
   initialMembers: Profile[];
   initialThreadId: string | null;
+  initialMissions: MissionState;
   /** 첫 화면에서 '내 AI 비서 데려오기' 창을 바로 열지 */
   initialAgentManagerOpen?: boolean;
 }
@@ -52,8 +56,10 @@ function recipeToPayload(r: RecipeFormData) {
     .map((t) => t.trim().replace(/^#+/, ""))
     .filter(Boolean)
     .slice(0, 10);
+  const stageNum = Number.parseInt(r.stage || "1", 10);
   return {
     body: r.body.trim() || r.summary.trim(),
+    stage: Number.isFinite(stageNum) ? Math.min(8, Math.max(1, stageNum)) : 1,
     recipe: {
       title: r.title.trim(),
       tags,
@@ -74,6 +80,7 @@ export function Workspace({
   initialAgents,
   initialMembers,
   initialThreadId,
+  initialMissions,
   initialAgentManagerOpen = false,
 }: WorkspaceProps) {
   const router = useRouter();
@@ -82,6 +89,8 @@ export function Workspace({
   const [agents, setAgents] = useState<AgentView[]>(initialAgents);
   const [members] = useState<Profile[]>(initialMembers);
   const [messages, setMessages] = useState<MessageView[]>(initialMessages);
+  const [myProfile, setMyProfile] = useState<Profile>(me.profile);
+  const [missions, setMissions] = useState<MissionState>(initialMissions);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [agentManagerOpen, setAgentManagerOpen] = useState(initialAgentManagerOpen);
@@ -92,6 +101,13 @@ export function Workspace({
   const [threadLoading, setThreadLoading] = useState(false);
 
   const activeChannel = channels.find((c) => c.slug === initialChannelSlug) ?? channels[0];
+  const unlockedStage = effectiveUnlockedStage(myProfile);
+  const viewer: ChatMessageViewer = {
+    loggedIn: true,
+    unlockedStage,
+    userId: me.id,
+    role: myProfile.role ?? "member",
+  };
 
   const threadIdRef = useRef<string | null>(threadParentId);
   useEffect(() => {
@@ -111,10 +127,28 @@ export function Workspace({
   }, [initialChannels]);
 
   useEffect(() => {
+    setMyProfile(me.profile);
+  }, [me.profile]);
+
+  useEffect(() => {
     setThreadParentId(initialThreadId);
     setSidebarOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialChannelSlug]);
+
+  /* ── 내 성장 프로필 + 첫 3일 미션 새로고침 ─────────── */
+  const refreshMe = useCallback(async () => {
+    try {
+      const res = await fetch("/api/me", { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
+        if (data.profile) setMyProfile(data.profile as Profile);
+        if (data.missions) setMissions(data.missions as MissionState);
+      }
+    } catch {
+      // 조용히 무시
+    }
+  }, []);
 
   /* ── 데이터 새로고침 ───────────────────────────────── */
   const refreshChannel = useCallback(async (slug: string) => {
@@ -240,12 +274,13 @@ export function Workspace({
           setMessages((prev) => (prev.some((m) => m.id === created.id) ? prev : [...prev, created]));
         }
         void refreshChannel(activeChannel.slug);
+        void refreshMe();
         return null;
       } catch {
         return "인터넷 연결을 확인하고 다시 보내 주세요.";
       }
     },
-    [activeChannel, refreshChannel, refreshThread],
+    [activeChannel, refreshChannel, refreshThread, refreshMe],
   );
 
   const sendRecipe = useCallback(
@@ -261,6 +296,7 @@ export function Workspace({
             kind: "recipe",
             body: payload.body,
             recipe: payload.recipe,
+            stage: payload.stage,
             parent_id: parentId,
           }),
         });
@@ -273,12 +309,13 @@ export function Workspace({
           setMessages((prev) => (prev.some((m) => m.id === created.id) ? prev : [...prev, created]));
         }
         void refreshChannel(activeChannel.slug);
+        void refreshMe();
         return null;
       } catch {
         return "인터넷 연결을 확인하고 다시 올려 주세요.";
       }
     },
-    [activeChannel, refreshChannel, refreshThread],
+    [activeChannel, refreshChannel, refreshThread, refreshMe],
   );
 
   /* ── 리액션 (낙관적 업데이트) ──────────────────────── */
@@ -348,12 +385,14 @@ export function Workspace({
             badge_color: a.badge_color,
             is_active: a.is_active,
             created_at: a.created_at,
-            owner_nickname: a.owner_nickname ?? me.profile.nickname,
+            owner_nickname: a.owner_nickname ?? myProfile.nickname,
           }));
         return [...others, ...minePublic];
       });
+      // 내 AI 비서 1명 데려오기 미션(+30점) 반영
+      void refreshMe();
     },
-    [me.id, me.profile.nickname],
+    [me.id, myProfile.nickname, refreshMe],
   );
 
   const handleSignOut = useCallback(async () => {
@@ -375,14 +414,21 @@ export function Workspace({
     );
   }
 
+  const isHelpChannel = activeChannel.slug === "error-rescue" || activeChannel.slug === "error-sos";
+  const canAdoptThread =
+    isHelpChannel &&
+    (myProfile.role === "admin" || myProfile.role === "staff" || Boolean(threadMessage && threadMessage.author_id === me.id));
+  const writeBlocked = myProfile.banned === true || myProfile.muted === true;
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-white text-ink-900">
       <Sidebar
-        me={me}
+        me={{ ...me, profile: myProfile }}
         channels={channels}
         activeSlug={activeChannel.slug}
         agents={agents}
         members={members}
+        missions={missions}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         onSelectChannel={(slug) => {
@@ -415,6 +461,9 @@ export function Workspace({
                 <p className="hidden truncate text-xs text-ink-500 sm:block">{activeChannel.description}</p>
               ) : null}
             </div>
+            <span className="hidden shrink-0 items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 ring-1 ring-inset ring-brand-200 sm:inline-flex">
+              내 단계 {unlockedStage}단계 · {myProfile.points ?? 0}점
+            </span>
             <Link
               href={`/channel/${encodeURIComponent(activeChannel.slug)}`}
               target="_blank"
@@ -427,6 +476,7 @@ export function Workspace({
           </header>
 
           <main ref={scrollRef} className="scrollbar-thin flex-1 overflow-y-auto px-1 py-4 sm:px-3" aria-label="메시지 목록">
+            <MissionChecklist missions={missions} onOpenAgents={() => setAgentManagerOpen(true)} />
             {messages.length === 0 ? (
               <div className="mx-auto mt-16 max-w-md rounded-2xl border border-dashed border-ink-200 p-8 text-center">
                 <p className="text-3xl">💬</p>
@@ -443,6 +493,7 @@ export function Workspace({
                   <ChatMessageItem
                     key={m.id}
                     message={m}
+                    viewer={viewer}
                     onOpenThread={(id) => setThreadParentId(id)}
                     onToggleReaction={(id, emoji) => void toggleReaction(id, emoji)}
                   />
@@ -451,13 +502,21 @@ export function Workspace({
             )}
           </main>
 
-          <div className="shrink-0 border-t border-ink-100 bg-white px-2.5 py-3 sm:px-5">
-            <Composer
-              agents={agents}
-              onSendMessage={(body) => sendMessage(body, null)}
-              onSendRecipe={(r) => sendRecipe(r, null)}
-            />
-          </div>
+          {writeBlocked ? (
+            <div className="shrink-0 border-t border-amber-200 bg-amber-50 px-4 py-3 text-center text-[13px] font-semibold text-amber-900">
+              {myProfile.banned
+                ? "이용이 제한된 계정이에요. 운영자에게 문의해 주세요."
+                : "지금은 글쓰기가 잠시 제한된 상태예요. 잠시 뒤 다시 시도해 주세요."}
+            </div>
+          ) : (
+            <div className="shrink-0 border-t border-ink-100 bg-white px-2.5 py-3 sm:px-5">
+              <Composer
+                agents={agents}
+                onSendMessage={(body) => sendMessage(body, null)}
+                onSendRecipe={(r) => sendRecipe(r, null)}
+              />
+            </div>
+          )}
         </div>
 
         {/* 댓글 패널 */}
@@ -468,6 +527,11 @@ export function Workspace({
               parent={threadMessage}
               replies={threadReplies}
               agents={agents}
+              viewer={viewer}
+              canAdopt={canAdoptThread}
+              onSolved={() => {
+                if (threadParentId) void refreshThread(threadParentId);
+              }}
               onClose={() => setThreadParentId(null)}
               onToggleReaction={(id, emoji) => void toggleReaction(id, emoji)}
               onSendReply={(body) => sendMessage(body, threadParentId)}

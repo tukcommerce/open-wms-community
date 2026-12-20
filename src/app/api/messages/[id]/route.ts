@@ -1,5 +1,5 @@
 import { getAuthContext } from "@/lib/auth";
-import { hydrateMessages, MESSAGE_COLUMNS } from "@/lib/hydrate";
+import { hydrateMessages, selectMessages } from "@/lib/hydrate";
 import { easyMessages } from "@/lib/easy";
 import { jsonError, jsonOk } from "@/lib/http";
 import { getMessageView, isUuid } from "@/lib/service";
@@ -26,17 +26,20 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   });
   if (!message) return jsonError(404, "메시지를 찾을 수 없습니다.");
 
-  const { data: replyRows, error } = await supabase
-    .from("comm_messages")
-    .select(MESSAGE_COLUMNS)
-    .eq("parent_id", id)
-    .order("created_at", { ascending: true })
-    .limit(200);
+  const { data: replyRows, error } = await selectMessages((cols) =>
+    supabase
+      .from("comm_messages")
+      .select(cols)
+      .eq("parent_id", id)
+      .order("created_at", { ascending: true })
+      .limit(200),
+  );
 
-  if (error) return jsonError(500, `답글 조회 실패: ${error.message}`);
+  if (error) return jsonError(500, `답글 조회 실패: ${(error as { message?: string }).message ?? "unknown"}`);
 
+  const visibleReplies = ((replyRows ?? []) as Message[]).filter((r) => r.is_hidden !== true);
   const replies = easyMessages(
-    await hydrateMessages(supabase, (replyRows ?? []) as Message[], {
+    await hydrateMessages(supabase, visibleReplies, {
       viewerId,
       withReactions: true,
     }),

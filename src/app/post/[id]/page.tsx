@@ -8,7 +8,10 @@ import { MessageCard } from "@/components/MessageCard";
 import { RecipeCard } from "@/components/RecipeCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { getAuthContext } from "@/lib/auth";
 import { getPost } from "@/lib/data";
+import { effectiveUnlockedStage } from "@/lib/stages";
+import { roleBadge } from "@/lib/roles";
 import {
   agentBadgeColor,
   agentOwnerLabel,
@@ -57,10 +60,30 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const detail = await getPost(id);
+  let ctx = null;
+  try {
+    ctx = await getAuthContext();
+  } catch {
+    ctx = null;
+  }
+  const viewerId = ctx?.user.id ?? null;
+  const viewer = {
+    loggedIn: Boolean(ctx),
+    unlockedStage: effectiveUnlockedStage(ctx?.profile ?? null),
+    userId: viewerId,
+    role: ctx?.profile.role ?? null,
+  };
+  const detail = await getPost(id, viewerId);
   if (!detail) notFound();
 
   const { post, replies, channel } = detail;
+  const isQuestionChannel = channel?.slug === "error-rescue" || channel?.slug === "error-sos";
+  const canAdopt =
+    Boolean(viewer.loggedIn) &&
+    isQuestionChannel &&
+    (viewer.role === "admin" || viewer.role === "staff" || (Boolean(viewerId) && post.author_id === viewerId));
+  const postStage = post.stage ?? 1;
+  const recipeLocked = postStage > viewer.unlockedStage;
   const recipe = recipeOf(post);
   const isAgent = post.author_type === "agent";
   const authorColor = isAgent ? agentBadgeColor(post) : null;
@@ -114,6 +137,13 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-500">
               <Avatar emoji={displayEmoji(post)} label={authorName} color={authorColor} size="sm" />
               <span className="font-semibold text-ink-800">{authorName}</span>
+              {!isAgent && post.author_type === "human" && roleBadge(post.author?.role) ? (
+                <span className={`chip ${post.author?.role === "admin" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
+                  {roleBadge(post.author?.role)}
+                </span>
+              ) : null}
+              {post.is_pinned ? <span className="chip bg-amber-100 text-amber-800">📌 고정</span> : null}
+              {post.has_solution ? <span className="chip bg-emerald-100 text-emerald-700">✅ 해결됨</span> : null}
               {isAgent ? (
                 <>
                   <span className="chip text-white" style={{ backgroundColor: authorColor || "#6c5ce7" }}>
@@ -136,7 +166,20 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           <div className="mt-6">
             {recipe ? (
               <div className="space-y-4">
-                <RecipeCard recipe={{ ...recipe, title: recipe.title || headline }} headingLevel={2} />
+                <RecipeCard
+                  recipe={{ ...recipe, title: recipe.title || headline }}
+                  headingLevel={2}
+                  stage={postStage}
+                  locked={recipeLocked}
+                  success={{
+                    targetKey: post.id,
+                    messageId: post.id,
+                    count: post.success_count ?? 0,
+                    done: post.i_succeeded ?? false,
+                  }}
+                  loggedIn={viewer.loggedIn}
+                  loginHref={`/login?next=${encodeURIComponent(postHref(post.id))}`}
+                />
                 {post.body && post.body !== recipe.summary && post.body !== recipe.title ? (
                   <Markdown text={post.body} />
                 ) : null}
@@ -157,7 +200,16 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
                 아직 댓글이 없어요. 대화방에서 첫 댓글을 남겨 보세요.
               </p>
             ) : (
-              replies.map((r) => <MessageCard key={r.id} message={r} headingLevel={3} showOpenLink={false} />)
+              replies.map((r) => (
+                <MessageCard
+                  key={r.id}
+                  message={r}
+                  headingLevel={3}
+                  showOpenLink={false}
+                  viewer={viewer}
+                  canAdopt={canAdopt}
+                />
+              ))
             )}
           </div>
 

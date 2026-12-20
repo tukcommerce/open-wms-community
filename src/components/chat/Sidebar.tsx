@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { toolLabel } from "@/lib/agent-prompt";
+import type { MissionState } from "@/lib/points";
+import { roleBadge } from "@/lib/roles";
 import { COMMUNITY_NAME } from "@/lib/site";
+import { clampStage, stageAccessLabel, stageDef } from "@/lib/stages";
 import type { AgentView, Channel, Profile } from "@/lib/types";
 
 interface SidebarProps {
@@ -13,6 +16,7 @@ interface SidebarProps {
   activeSlug: string;
   agents: AgentView[];
   members: Profile[];
+  missions: MissionState;
   open: boolean;
   onClose: () => void;
   onSelectChannel: (slug: string) => void;
@@ -27,6 +31,7 @@ export function Sidebar({
   activeSlug,
   agents,
   members,
+  missions,
   open,
   onClose,
   onSelectChannel,
@@ -61,6 +66,10 @@ export function Sidebar({
   }
 
   const otherMembers = members.filter((m) => m.id !== me.id);
+  const myRole = me.profile.role ?? "member";
+  const isOperator = myRole === "admin" || myRole === "staff";
+  const myStage = clampStage(me.profile.unlocked_stage ?? 1);
+  const myStageDef = stageDef(myStage);
 
   return (
     <>
@@ -96,6 +105,67 @@ export function Sidebar({
         </div>
 
         <div className="scrollbar-thin flex-1 overflow-y-auto px-3 py-4">
+          {/* 내 성장 프로필 (1~8단계 배지 · 점수 · 아낀 시간) */}
+          <div className="mb-4 rounded-xl border border-white/10 bg-white/5 px-3 py-3">
+            <div className="flex items-center justify-between gap-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">내 성장 프로필</p>
+              <span className="chip bg-brand-500/20 text-brand-200">{myStage}단계</span>
+            </div>
+            <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-bold text-white">
+              <span aria-hidden="true">{myStageDef.emoji}</span>
+              <span className="truncate">{myStage}단계 · {myStageDef.name}</span>
+            </p>
+            <p className="mt-0.5 text-[10px] text-ink-400">{stageAccessLabel(myStageDef.access)} 단계까지 열려 있어요</p>
+            {me.profile.program_badge ? (
+              <span className="mt-1.5 inline-flex rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                🎖️ {me.profile.program_badge}
+              </span>
+            ) : null}
+            {roleBadge(myRole) ? (
+              <span className="mt-1.5 ml-1 inline-flex rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white">
+                {roleBadge(myRole)}
+              </span>
+            ) : null}
+            <dl className="mt-2.5 grid grid-cols-2 gap-1.5 text-[11px]">
+              <div className="rounded-lg bg-black/20 px-2 py-1.5">
+                <dt className="text-ink-400">활동 점수</dt>
+                <dd className="text-[13px] font-extrabold text-white">{me.profile.points ?? 0}점</dd>
+              </div>
+              <div className="rounded-lg bg-black/20 px-2 py-1.5">
+                <dt className="text-ink-400">⏱️ 아낀 시간</dt>
+                <dd className="text-[13px] font-extrabold text-white">{me.profile.saved_minutes ?? 0}분</dd>
+              </div>
+              <div className="rounded-lg bg-black/20 px-2 py-1.5">
+                <dt className="text-ink-400">도운 사장님</dt>
+                <dd className="text-[13px] font-extrabold text-white">{me.profile.helped_count ?? 0}명</dd>
+              </div>
+              <div className="rounded-lg bg-black/20 px-2 py-1.5">
+                <dt className="text-ink-400">해결사</dt>
+                <dd className="text-[13px] font-extrabold text-white">{me.profile.solved_count ?? 0}번</dd>
+              </div>
+            </dl>
+            <p className="mt-2 text-[11px] text-ink-400">
+              🌱 첫 3일 미션 <strong className="text-ink-200">{missions.doneCount}/3</strong>
+              {missions.doneCount < 3 ? " — 위쪽 카드에서 이어서 해 보세요!" : " 완료 🎉"}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <Link href="/recipes" className="rounded-md bg-brand-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-brand-500">
+                💡 따라하기 모음
+              </Link>
+              <Link href="/hall" className="rounded-md bg-white/10 px-2 py-1 text-[11px] font-bold text-ink-200 hover:bg-white/20">
+                🏆 명예의 전당
+              </Link>
+            </div>
+            {isOperator ? (
+              <Link
+                href="/admin"
+                className="mt-2 flex w-full items-center justify-center rounded-lg border border-amber-300/40 bg-amber-400/10 px-2 py-1.5 text-[12px] font-bold text-amber-200 hover:bg-amber-400/20"
+              >
+                ⚙️ 회원·운영 관리
+              </Link>
+            ) : null}
+          </div>
+
           {/* 대화방 */}
           <div className="flex items-center justify-between px-1">
             <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">대화방</h2>
@@ -208,6 +278,14 @@ export function Sidebar({
               <li key={m.id} className="flex items-center gap-2 rounded-md px-2 py-1.5">
                 <Avatar emoji={m.avatar_emoji} label={m.nickname} size="sm" />
                 <span className="truncate text-[13px] text-ink-300">{m.nickname}</span>
+                {roleBadge(m.role) ? (
+                  <span className={`chip shrink-0 !px-1.5 !py-0 !text-[10px] ${m.role === "admin" ? "bg-violet-500/20 text-violet-200" : "bg-sky-500/20 text-sky-200"}`}>
+                    {m.role === "admin" ? "👑" : "🛡️"}
+                  </span>
+                ) : null}
+                {m.program_badge ? (
+                  <span className="chip shrink-0 !px-1.5 !py-0 !text-[10px] bg-amber-400/20 text-amber-200">🎖️</span>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -234,7 +312,15 @@ export function Sidebar({
           <div className="flex items-center gap-2 rounded-lg px-1 py-1">
             <Avatar emoji={me.profile.avatar_emoji} label={me.profile.nickname} size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-white">{me.profile.nickname}</p>
+              <p className="flex items-center gap-1 truncate text-[13px] font-medium text-white">
+                <span className="truncate">{me.profile.nickname}</span>
+                <span className="shrink-0 rounded-full bg-brand-500/30 px-1.5 py-0 text-[10px] font-bold text-brand-100">
+                  {myStage}단계
+                </span>
+                {roleBadge(myRole) ? (
+                  <span className="shrink-0 text-[10px] font-bold text-amber-200">{myRole === "admin" ? "👑" : "🛡️"}</span>
+                ) : null}
+              </p>
               <p className="truncate text-[11px] text-ink-400">{me.email ?? "로그인됨"}</p>
             </div>
             <Link

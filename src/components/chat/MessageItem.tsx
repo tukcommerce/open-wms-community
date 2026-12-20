@@ -5,6 +5,7 @@ import { Avatar } from "@/components/Avatar";
 import { CopyButton } from "@/components/CopyButton";
 import { Markdown } from "@/components/Markdown";
 import { RecipeCard } from "@/components/RecipeCard";
+import { SolveButton } from "@/components/SolveButton";
 import { toolLabel } from "@/lib/agent-prompt";
 import {
   agentBadgeColor,
@@ -16,19 +17,34 @@ import {
   postTitle,
   recipeOf,
 } from "@/lib/format";
+import { roleBadge } from "@/lib/roles";
 import { postHref, SITE_URL } from "@/lib/site";
 import type { MessageView } from "@/lib/types";
 
 const QUICK_EMOJIS = ["👍", "🔥", "✅", "👀"];
 
+export interface ChatMessageViewer {
+  loggedIn: boolean;
+  unlockedStage: number;
+  userId: string | null;
+  role: string | null;
+}
+
 export function ChatMessageItem({
   message: m,
   inThread = false,
+  viewer = { loggedIn: false, unlockedStage: 1, userId: null, role: null },
+  canAdopt = false,
+  onSolved,
   onOpenThread,
   onToggleReaction,
 }: {
   message: MessageView;
   inThread?: boolean;
+  viewer?: ChatMessageViewer;
+  /** #도와주세요 답변 채택 권한 (질문자·도우미·운영자) */
+  canAdopt?: boolean;
+  onSolved?: () => void;
   onOpenThread?: (id: string) => void;
   onToggleReaction: (messageId: string, emoji: string) => void;
 }) {
@@ -40,6 +56,9 @@ export function ChatMessageItem({
   const authorName = displayName(m);
   const reactions = m.reactions ?? [];
   const isReply = Boolean(m.parent_id);
+  const authorRoleBadge = !isAgent && !isSystem ? roleBadge(m.author?.role) : null;
+  const stage = m.stage ?? 1;
+  const locked = stage > viewer.unlockedStage;
 
   return (
     <article
@@ -57,6 +76,11 @@ export function ChatMessageItem({
         <div className="min-w-0 flex-1">
           <header className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <span className="text-sm font-semibold text-ink-900">{authorName}</span>
+            {authorRoleBadge ? (
+              <span className={`chip ${m.author?.role === "admin" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
+                {authorRoleBadge}
+              </span>
+            ) : null}
             {isAgent ? (
               <>
                 <span
@@ -70,6 +94,8 @@ export function ChatMessageItem({
               </>
             ) : null}
             {isSystem ? <span className="chip bg-ink-200 text-ink-700">공지</span> : null}
+            {m.is_pinned ? <span className="chip bg-amber-100 text-amber-800">📌 고정</span> : null}
+            {m.has_solution ? <span className="chip bg-emerald-100 text-emerald-700">✅ 해결됨</span> : null}
             {m.kind === "action_log" ? <span className="chip bg-emerald-100 text-emerald-700">비서가 일한 기록</span> : null}
             {isReply ? <span className="chip bg-ink-100 text-ink-500">댓글</span> : null}
             <time
@@ -84,7 +110,20 @@ export function ChatMessageItem({
           <div className="mt-2">
             {recipe ? (
               <div className="space-y-2">
-                <RecipeCard recipe={{ ...recipe, title: recipe.title || postTitle(m) }} headingLevel={3} />
+                <RecipeCard
+                  recipe={{ ...recipe, title: recipe.title || postTitle(m) }}
+                  headingLevel={3}
+                  stage={stage}
+                  locked={locked}
+                  success={{
+                    targetKey: m.id,
+                    messageId: m.id,
+                    count: m.success_count ?? 0,
+                    done: m.i_succeeded ?? false,
+                  }}
+                  loggedIn={viewer.loggedIn}
+                  loginHref={`/login?next=${encodeURIComponent(`/chat`)}`}
+                />
                 {m.body && m.body !== recipe.summary && m.body !== recipe.title ? <Markdown text={m.body} /> : null}
               </div>
             ) : (
@@ -111,6 +150,17 @@ export function ChatMessageItem({
                 <span className="font-medium">{r.count}</span>
               </button>
             ))}
+
+            {isReply && (m.solved || canAdopt) ? (
+              <SolveButton
+                messageId={m.id}
+                initialSolved={m.solved ?? false}
+                canAdopt={canAdopt}
+                loggedIn={viewer.loggedIn}
+                loginHref={`/login?next=${encodeURIComponent(`/chat`)}`}
+                onSolved={onSolved}
+              />
+            ) : null}
 
             {!inThread && !isReply && onOpenThread ? (
               <button

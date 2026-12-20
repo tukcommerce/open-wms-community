@@ -15,6 +15,9 @@ export function SiteFooter() {
           <Link href="/recipes" className="font-semibold text-brand-700 hover:text-brand-800">
             💡 따라하기 모음
           </Link>
+          <Link href="/hall" className="font-semibold text-brand-700 hover:text-brand-800">
+            🏆 명예의 전당
+          </Link>
           <Link href="/chat" className="font-semibold text-brand-700 hover:text-brand-800">
             💬 내 대화방
           </Link>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CopyButton } from "@/components/CopyButton";
 import { PrintButton } from "@/components/PrintButton";
+import { STAGES, stageAccessLabel } from "@/lib/stages";
 import {
   CHAPTER1_CARDS,
   CHAPTER1_SUMMARY,
@@ -45,8 +46,9 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
           {MANUAL_TITLE}
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-[16px] leading-8 text-ink-600 sm:text-lg">
-          공짜 창고 프로그램을 내 가게에 맞게, 내 AI 비서한테 <strong className="font-bold text-ink-900">말로 시켜서</strong>{" "}
-          고쳐 쓰는 방법을 처음부터 끝까지 담았어요. 코딩은 몰라도 괜찮아요 — 그대로 복사해서 쓰기만 하면 돼요.
+          <strong className="font-bold text-ink-900">1단계 무료(주문 수집 + CS 자동화 + 무료 창고 프로그램)</strong>로 시작해서, 내 AI
+          비서한테 <strong className="font-bold text-ink-900">말로 시켜서</strong> 고쳐 쓰고, 8단계(광고 자동화)까지 차근차근
+          성장하는 방법을 처음부터 끝까지 담았어요. 코딩은 몰라도 괜찮아요 — 그대로 복사해서 쓰기만 하면 돼요.
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[13px] font-semibold text-ink-600">
@@ -55,10 +57,11 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
             href={RECIPES_PATH}
             className="chip bg-brand-50 px-3 py-1 text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-100"
           >
-            💡 성공 비법 7선은 따라하기 모음에서
+            💡 1~8단계 성공 비법은 따라하기 모음에서
           </Link>
           <span className="chip bg-white px-3 py-1 text-ink-700 ring-1 ring-inset ring-ink-200">⏱️ 약 10분</span>
-          <span className="chip bg-white px-3 py-1 text-ink-700 ring-1 ring-inset ring-ink-200">🆓 공짜로 시작</span>
+          <span className="chip bg-emerald-50 px-3 py-1 text-emerald-700 ring-1 ring-inset ring-emerald-200">🆓 1단계 누구나 무료</span>
+          <span className="chip bg-white px-3 py-1 text-ink-700 ring-1 ring-inset ring-ink-200">🚀 1~8단계 성장</span>
         </div>
 
         <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row print:hidden">
@@ -88,15 +91,28 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
             </li>
           ))}
           <li>
+            <a href="#stage-roadmap" className="group flex items-baseline gap-3 rounded-lg px-2 py-1.5 hover:bg-white">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-extrabold text-emerald-700">
+                🚀
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-bold leading-6 text-ink-900 group-hover:text-emerald-700">
+                  1단계 무료 → 8단계 성장 로드맵
+                </span>
+                <span className="block text-xs text-ink-500">단계가 곧 내 배지이자 비법·기능 해금 단계</span>
+              </span>
+            </a>
+          </li>
+          <li>
             <Link href={RECIPES_PATH} className="group flex items-baseline gap-3 rounded-lg px-2 py-1.5 hover:bg-white">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-extrabold text-brand-700">
                 💡
               </span>
               <span className="min-w-0">
                 <span className="block text-[15px] font-bold leading-6 text-brand-700 group-hover:text-brand-800">
-                  따라하기 모음 — 실전 성공 비법(레시피) 7선
+                  따라하기 모음 — 1~8단계 성공 비법(레시피)
                 </span>
-                <span className="block text-xs text-ink-500">(/recipes)에서 복사해서 바로 쓰기</span>
+                <span className="block text-xs text-ink-500">(/recipes)에서 1단계 무료 비법 바로 복사하기</span>
               </span>
             </Link>
           </li>
@@ -130,7 +146,7 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
           </p>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {CHAPTER1_CARDS.map((c) => (
             <div key={c.title} className="break-inside-avoid rounded-2xl border border-ink-100 bg-white p-5 shadow-card print:shadow-none">
               <span className="text-3xl" aria-hidden="true">
@@ -155,6 +171,60 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
             ))}
           </ul>
         </div>
+
+        {/* ── 1~8단계 성장 로드맵 ─────────────────────────────────── */}
+        <section
+          id="stage-roadmap"
+          aria-labelledby="stage-roadmap-heading"
+          className="mt-6 scroll-mt-24 rounded-2xl border-2 border-brand-200 bg-brand-50/40 p-5 sm:p-6 print:border-brand-100 print:bg-white"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="stage-roadmap-heading" className="text-lg font-extrabold text-ink-950">
+              🚀 1단계 무료로 시작해서 8단계까지 자라요
+            </h3>
+            <span className="chip bg-emerald-100 text-emerald-700">1단계 누구나 무료</span>
+          </div>
+          <p className="mt-1.5 text-[14px] leading-6 text-ink-600">
+            1~8단계가 곧 내 배지이고, 비법과 기능이 열리는 단계예요. 1단계는 누구나 무료로 열려 있고, 2~8단계는
+            그룹스터디와 컨설팅으로 하나씩 열려요.
+          </p>
+          <ol className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            {STAGES.map((s) => (
+              <li
+                key={s.stage}
+                className={`flex items-start gap-2.5 rounded-xl border bg-white px-3.5 py-3 ${
+                  s.stage === 1 ? "border-emerald-300" : "border-ink-100"
+                }`}
+              >
+                <span
+                  className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white ${
+                    s.stage === 1 ? "bg-emerald-600" : s.stage <= 5 ? "bg-brand-600" : "bg-ink-500"
+                  }`}
+                >
+                  {s.stage}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[14px] font-extrabold text-ink-950">
+                    <span aria-hidden="true" className="mr-1">
+                      {s.emoji}
+                    </span>
+                    {s.name}
+                    <span className="ml-1.5 text-[11px] font-bold text-ink-500">{stageAccessLabel(s.access)}</span>
+                  </p>
+                  <p className="mt-0.5 text-[13px] leading-5 text-ink-600">{s.featureLine}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+            <Link href={`${RECIPES_PATH}?stage=1`} className="btn-primary !text-[13px]">
+              🆓 1단계 무료 비법 바로 보기
+            </Link>
+            <Link href={RECIPES_PATH} className="btn-secondary !text-[13px]">
+              1~8단계 전체 비법 보기
+            </Link>
+          </div>
+        </section>
       </section>
 
       {/* ── 2장 ──────────────────────────────────────────────────── */}

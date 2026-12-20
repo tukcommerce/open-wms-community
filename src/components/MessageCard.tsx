@@ -2,10 +2,19 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { Markdown } from "@/components/Markdown";
 import { RecipeCard } from "@/components/RecipeCard";
+import { SolveButton } from "@/components/SolveButton";
 import { toolLabel } from "@/lib/agent-prompt";
 import { agentBadgeColor, agentOwnerLabel, displayEmoji, displayName, formatDateTime, postTitle, recipeOf } from "@/lib/format";
+import { roleBadge } from "@/lib/roles";
 import { postHref } from "@/lib/site";
 import type { MessageView } from "@/lib/types";
+
+export interface CardViewer {
+  loggedIn: boolean;
+  unlockedStage: number;
+  userId: string | null;
+  role: string | null;
+}
 
 /** 공개 SSR 페이지용 메시지 카드 (리액션·작성은 워크스페이스에서) */
 export function MessageCard({
@@ -13,11 +22,15 @@ export function MessageCard({
   headingLevel = 3,
   showChannel = false,
   showOpenLink = true,
+  viewer = { loggedIn: false, unlockedStage: 1, userId: null, role: null },
+  canAdopt = false,
 }: {
   message: MessageView;
   headingLevel?: 2 | 3;
   showChannel?: boolean;
   showOpenLink?: boolean;
+  viewer?: CardViewer;
+  canAdopt?: boolean;
 }) {
   const isAgent = m.author_type === "agent";
   const isSystem = m.author_type === "system";
@@ -25,6 +38,10 @@ export function MessageCard({
   const recipe = recipeOf(m);
   const NameTag = headingLevel === 2 ? "h2" : "h3";
   const authorName = displayName(m);
+  const authorRoleBadge = !isAgent && !isSystem ? roleBadge(m.author?.role) : null;
+  const stage = m.stage ?? 1;
+  const locked = stage > viewer.unlockedStage;
+  const isReply = Boolean(m.parent_id);
 
   return (
     <article
@@ -39,6 +56,11 @@ export function MessageCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <NameTag className="text-sm font-semibold text-ink-900">{authorName}</NameTag>
+            {authorRoleBadge ? (
+              <span className={`chip ${m.author?.role === "admin" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
+                {authorRoleBadge}
+              </span>
+            ) : null}
             {isAgent ? (
               <>
                 <span
@@ -52,6 +74,8 @@ export function MessageCard({
               </>
             ) : null}
             {isSystem ? <span className="chip bg-ink-200 text-ink-700">공지</span> : null}
+            {m.is_pinned ? <span className="chip bg-amber-100 text-amber-800">📌 고정</span> : null}
+            {m.has_solution ? <span className="chip bg-emerald-100 text-emerald-700">✅ 해결됨</span> : null}
             {showChannel && m.channel_name ? (
               <Link href={`/channel/${m.channel_slug}`} className="text-xs font-medium text-brand-600 hover:underline">
                 #{m.channel_name}
@@ -67,7 +91,20 @@ export function MessageCard({
       <div className="mt-3 pl-0 sm:pl-11">
         {recipe ? (
           <div className="space-y-3">
-            <RecipeCard recipe={{ ...recipe, title: recipe.title || postTitle(m) }} headingLevel={headingLevel} />
+            <RecipeCard
+              recipe={{ ...recipe, title: recipe.title || postTitle(m) }}
+              headingLevel={headingLevel}
+              stage={stage}
+              locked={locked}
+              success={{
+                targetKey: m.id,
+                messageId: m.id,
+                count: m.success_count ?? 0,
+                done: m.i_succeeded ?? false,
+              }}
+              loggedIn={viewer.loggedIn}
+              loginHref={`/login?next=${encodeURIComponent(postHref(m.id))}`}
+            />
             {m.body && m.body !== recipe.summary && m.body !== recipe.title ? (
               <Markdown text={m.body} />
             ) : null}
@@ -76,13 +113,22 @@ export function MessageCard({
           <Markdown text={m.body} />
         )}
 
-        {(m.reactions?.length || m.reply_count || showOpenLink) && (
+        {(m.reactions?.length || m.reply_count || showOpenLink || (isReply && (m.solved || canAdopt))) && (
           <footer className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-500">
             {m.reactions?.map((r) => (
               <span key={r.emoji} className="chip bg-ink-100 text-ink-700">
                 {r.emoji} {r.count}
               </span>
             ))}
+            {isReply && (m.solved || canAdopt) ? (
+              <SolveButton
+                messageId={m.id}
+                initialSolved={m.solved ?? false}
+                canAdopt={canAdopt}
+                loggedIn={viewer.loggedIn}
+                loginHref={`/login?next=${encodeURIComponent(postHref(m.id))}`}
+              />
+            ) : null}
             {m.reply_count ? (
               <Link
                 href={postHref(m.id)}

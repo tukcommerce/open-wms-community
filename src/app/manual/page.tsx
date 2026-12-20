@@ -10,7 +10,7 @@ import { COMMUNITY_NAME, SITE_URL } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
 const PAGE_TITLE = `${MANUAL_TITLE} — ${MANUAL_SUBTITLE} · ${COMMUNITY_NAME}`;
-const PAGE_DESCRIPTION = `${MANUAL_DESCRIPTION} 공짜 창고 프로그램 받기 → 내 AI 비서 데려오기 → 따라하기 모음(/recipes)에서 성공 비법 복사해서 붙이기 → 막히면 #도와주세요.`;
+const PAGE_DESCRIPTION = `${MANUAL_DESCRIPTION} 1단계 무료(주문 수집 + CS 자동화 + 무료 창고 프로그램)로 시작 → 내 AI 비서 데려오기 → 따라하기 모음(/recipes)에서 1단계 무료 비법 복사해서 붙이기 → 막히면 #도와주세요 → 그룹스터디·컨설팅으로 8단계까지.`;
 
 /**
  * 예전 매뉴얼 북 주소(`/manual`) — 외부 링크·PDF 안의 `#step-1` 같은 해시가

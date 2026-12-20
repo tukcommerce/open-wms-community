@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CHANNEL_COLUMNS, MESSAGE_COLUMNS, hydrateMessages } from "@/lib/hydrate";
+import { CHANNEL_COLUMNS, hydrateMessages, selectMessages } from "@/lib/hydrate";
 import { easyChannel, easyMessage } from "@/lib/easy";
 import { postHref, SITE_URL } from "@/lib/site";
 import type { Channel, Message, MessageView } from "@/lib/types";
@@ -31,7 +31,9 @@ export async function getMessageView(
   id: string,
   opts: { viewerId?: string | null; withReplyCounts?: boolean; withReactions?: boolean } = {},
 ): Promise<MessageView | null> {
-  const { data, error } = await supabase.from("comm_messages").select(MESSAGE_COLUMNS).eq("id", id).maybeSingle();
+  const { data, error } = await selectMessages<Message>((cols) =>
+    supabase.from("comm_messages").select(cols).eq("id", id).maybeSingle(),
+  );
   if (error || !data) return null;
   const [view] = await hydrateMessages(supabase, [data as Message], opts);
   return view ? easyMessage(view) : null;
@@ -63,6 +65,10 @@ export function messageViewToJson(v: MessageView) {
       : null,
     reactions: v.reactions ?? [],
     reply_count: v.reply_count ?? 0,
+    stage: v.stage ?? 1,
+    success_count: v.success_count ?? 0,
+    solved: v.solved ?? false,
+    is_pinned: v.is_pinned ?? false,
     url: `${SITE_URL}${postHref(v.id)}`,
   };
 }

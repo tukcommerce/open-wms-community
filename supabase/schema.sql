@@ -14,15 +14,54 @@ create extension if not exists "pgcrypto";
 -- 1. comm_profiles — 사람 회원 프로필 (auth.users 1:1)
 -- ---------------------------------------------------------------------------
 create table if not exists public.comm_profiles (
-  id            uuid primary key references auth.users(id) on delete cascade,
-  nickname      text not null check (char_length(nickname) between 1 and 40),
-  avatar_emoji  text not null default '🙂',
-  bio           text,
-  created_at    timestamptz not null default now(),
-  updated_at    timestamptz not null default now()
+  id               uuid primary key references auth.users(id) on delete cascade,
+  nickname         text not null check (char_length(nickname) between 1 and 40),
+  avatar_emoji     text not null default '🙂',
+  bio              text,
+  -- 2026-12-20 리팩토링: 역할 3단계 · 1~8단계 해금 · 찐팬 성장 수치 · 첫 3일 미션
+  role             text not null default 'member' check (role in ('member', 'staff', 'admin')),
+  unlocked_stage   integer not null default 1 check (unlocked_stage between 1 and 8),
+  program_badge    text,
+  points           integer not null default 0,
+  helped_count     integer not null default 0,
+  saved_minutes    integer not null default 0,
+  solved_count     integer not null default 0,
+  muted            boolean not null default false,
+  banned           boolean not null default false,
+  mission_greeting boolean not null default false,
+  mission_agent    boolean not null default false,
+  mission_success  boolean not null default false,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
 );
 
-comment on table public.comm_profiles is '커뮤니티 회원 프로필. auth.users 와 1:1.';
+comment on table public.comm_profiles is '커뮤니티 회원 프로필(auth.users 1:1) + 역할(member/staff/admin)·해금 단계(1~8)·성장 수치.';
+
+-- 이미 만들어진 DB에도 새 컬럼을 안전하게 추가 (idempotent)
+alter table public.comm_profiles add column if not exists role             text    not null default 'member';
+alter table public.comm_profiles add column if not exists unlocked_stage   integer not null default 1;
+alter table public.comm_profiles add column if not exists program_badge    text;
+alter table public.comm_profiles add column if not exists points           integer not null default 0;
+alter table public.comm_profiles add column if not exists helped_count     integer not null default 0;
+alter table public.comm_profiles add column if not exists saved_minutes    integer not null default 0;
+alter table public.comm_profiles add column if not exists solved_count     integer not null default 0;
+alter table public.comm_profiles add column if not exists muted            boolean not null default false;
+alter table public.comm_profiles add column if not exists banned           boolean not null default false;
+alter table public.comm_profiles add column if not exists mission_greeting boolean not null default false;
+alter table public.comm_profiles add column if not exists mission_agent    boolean not null default false;
+alter table public.comm_profiles add column if not exists mission_success  boolean not null default false;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'comm_profiles_role_check') then
+    alter table public.comm_profiles
+      add constraint comm_profiles_role_check check (role in ('member', 'staff', 'admin'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'comm_profiles_unlocked_stage_check') then
+    alter table public.comm_profiles
+      add constraint comm_profiles_unlocked_stage_check check (unlocked_stage between 1 and 8);
+  end if;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- 2. comm_agents — 회원이 등록한 AI 에이전트 (공개 정보만)
@@ -97,13 +136,30 @@ create table if not exists public.comm_messages (
   kind          text not null default 'message'
                 check (kind in ('message', 'recipe', 'action_log')),
   recipe        jsonb,
+  -- 2026-12-20 리팩토링: 비법 단계(1~8) · 공지 고정 · 숨김
+  stage         integer not null default 1 check (stage between 1 and 8),
+  is_pinned     boolean not null default false,
+  is_hidden     boolean not null default false,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
 
+alter table public.comm_messages add column if not exists stage     integer not null default 1;
+alter table public.comm_messages add column if not exists is_pinned boolean not null default false;
+alter table public.comm_messages add column if not exists is_hidden boolean not null default false;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'comm_messages_stage_check') then
+    alter table public.comm_messages
+      add constraint comm_messages_stage_check check (stage between 1 and 8);
+  end if;
+end $$;
+
 create index if not exists comm_messages_channel_idx on public.comm_messages (channel_id, created_at);
 create index if not exists comm_messages_parent_idx  on public.comm_messages (parent_id, created_at);
 create index if not exists comm_messages_kind_idx    on public.comm_messages (kind, created_at desc);
+create index if not exists comm_messages_stage_idx   on public.comm_messages (stage) where kind = 'recipe';
 
 comment on table public.comm_messages is '채널 메시지와 스레드 답글(1단계). kind=recipe 이면 recipe jsonb 에 구조화 카드(한 줄 요약·상황·코드·결과)가 들어갑니다.';
 
@@ -150,6 +206,73 @@ create index if not exists comm_webhook_logs_agent_idx on public.comm_webhook_lo
 comment on table public.comm_webhook_logs is '채널에서 @에이전트핸들 멘션 시 webhook_url 로 보낸 요청과 결과 기록.';
 
 -- ---------------------------------------------------------------------------
+-- 7-1. comm_recipe_successes — 🙌 나도 따라 해서 성공했어요! (1인 1회)
+-- ---------------------------------------------------------------------------
+create table if not exists public.comm_recipe_successes (
+  id          uuid primary key default gen_random_uuid(),
+  target_key  text not null,
+  message_id  uuid references public.comm_messages(id) on delete cascade,
+  user_id     uuid not null references public.comm_profiles(id) on delete cascade,
+  author_id   uuid references public.comm_profiles(id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+
+create unique index if not exists comm_recipe_successes_uniq
+  on public.comm_recipe_successes (target_key, user_id);
+create index if not exists comm_recipe_successes_target_idx
+  on public.comm_recipe_successes (target_key);
+
+-- ---------------------------------------------------------------------------
+-- 7-2. comm_solutions — ✅ 이 방법으로 해결됐어요! (답변 채택)
+-- ---------------------------------------------------------------------------
+create table if not exists public.comm_solutions (
+  message_id  uuid primary key references public.comm_messages(id) on delete cascade,
+  question_id uuid not null references public.comm_messages(id) on delete cascade,
+  adopted_by  uuid references public.comm_profiles(id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists comm_solutions_question_idx on public.comm_solutions (question_id);
+
+-- ---------------------------------------------------------------------------
+-- 7-3. comm_point_logs — 점수 지급/차감 기록
+-- ---------------------------------------------------------------------------
+create table if not exists public.comm_point_logs (
+  id          uuid primary key default gen_random_uuid(),
+  profile_id  uuid not null references public.comm_profiles(id) on delete cascade,
+  delta       integer not null,
+  reason      text not null,
+  message_id  uuid references public.comm_messages(id) on delete set null,
+  created_by  uuid references public.comm_profiles(id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists comm_point_logs_profile_idx on public.comm_point_logs (profile_id, created_at desc);
+create index if not exists comm_point_logs_message_idx on public.comm_point_logs (message_id);
+
+-- ---------------------------------------------------------------------------
+-- 7-4. comm_stage_rules — 1~8단계 운영자 정책
+-- ---------------------------------------------------------------------------
+create table if not exists public.comm_stage_rules (
+  stage       integer primary key check (stage between 1 and 8),
+  name        text not null,
+  summary     text not null,
+  access      text not null default 'pass' check (access in ('free', 'pass', 'consulting')),
+  updated_at  timestamptz not null default now()
+);
+
+insert into public.comm_stage_rules (stage, name, summary, access) values
+  (1, '첫걸음',           '주문 수집 + 단순 CS 자동화(반자동)',                                         'free'),
+  (2, '대시보드',         '(자동/반자동) CS 자동화 + 대시보드',                                         'pass'),
+  (3, '재고관리',         '재고관리',                                                                   'pass'),
+  (4, '패킹 리스트',      '패킹 리스트',                                                                'pass'),
+  (5, '송장 자동화·정산', '송장 출력 자동화(택배사 연동) + 대시보드 고도화(정산·안전재고 관리)',        'pass'),
+  (6, '상세페이지',       '상세페이지',                                                                 'consulting'),
+  (7, '컨텐츠 자동화',    '컨텐츠 자동화',                                                              'consulting'),
+  (8, '광고 자동화',      '광고 자동화',                                                                'consulting')
+on conflict (stage) do nothing;
+
+-- ---------------------------------------------------------------------------
 -- 8. 함수 · 트리거
 -- ---------------------------------------------------------------------------
 create or replace function public.comm_touch_updated_at()
@@ -176,6 +299,41 @@ drop trigger if exists comm_agent_secrets_touch on public.comm_agent_secrets;
 create trigger comm_agent_secrets_touch
   before update on public.comm_agent_secrets
   for each row execute function public.comm_touch_updated_at();
+
+-- 운영 항목 보호: 일반 회원이 role·unlocked_stage·points 등 직접 수정 불가 (service_role·postgres 만 허용)
+create or replace function public.comm_profiles_guard_privileges()
+returns trigger
+language plpgsql
+as $$
+declare
+  jwt_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
+begin
+  if current_user in ('service_role', 'postgres', 'supabase_admin') or jwt_role = 'service_role' then
+    return new;
+  end if;
+  if new.role is distinct from old.role
+     or new.unlocked_stage is distinct from old.unlocked_stage
+     or new.program_badge is distinct from old.program_badge
+     or new.points is distinct from old.points
+     or new.helped_count is distinct from old.helped_count
+     or new.saved_minutes is distinct from old.saved_minutes
+     or new.solved_count is distinct from old.solved_count
+     or new.muted is distinct from old.muted
+     or new.banned is distinct from old.banned
+     or new.mission_greeting is distinct from old.mission_greeting
+     or new.mission_agent is distinct from old.mission_agent
+     or new.mission_success is distinct from old.mission_success
+  then
+    raise exception '역할·해금 단계·점수 같은 운영 항목은 운영자만 바꿀 수 있어요.' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists comm_profiles_guard on public.comm_profiles;
+create trigger comm_profiles_guard
+  before update on public.comm_profiles
+  for each row execute function public.comm_profiles_guard_privileges();
 
 -- 스레드 검증: 부모와 같은 채널, 스레드는 1단계까지만
 create or replace function public.comm_messages_before_write()
@@ -244,6 +402,10 @@ alter table public.comm_channels      enable row level security;
 alter table public.comm_messages      enable row level security;
 alter table public.comm_reactions     enable row level security;
 alter table public.comm_webhook_logs  enable row level security;
+alter table public.comm_recipe_successes enable row level security;
+alter table public.comm_solutions        enable row level security;
+alter table public.comm_point_logs       enable row level security;
+alter table public.comm_stage_rules      enable row level security;
 
 -- comm_profiles
 drop policy if exists comm_profiles_select on public.comm_profiles;
@@ -357,6 +519,34 @@ create policy comm_webhook_logs_select on public.comm_webhook_logs
     )
   );
 
+-- comm_recipe_successes — 공개 읽기 · 본인 명의로만 1회 인증
+drop policy if exists comm_recipe_successes_select on public.comm_recipe_successes;
+create policy comm_recipe_successes_select on public.comm_recipe_successes
+  for select using (true);
+
+drop policy if exists comm_recipe_successes_insert on public.comm_recipe_successes;
+create policy comm_recipe_successes_insert on public.comm_recipe_successes
+  for insert with check (auth.uid() = user_id);
+
+-- comm_solutions — 공개 읽기 · 채택자 명의로만 기록
+drop policy if exists comm_solutions_select on public.comm_solutions;
+create policy comm_solutions_select on public.comm_solutions
+  for select using (true);
+
+drop policy if exists comm_solutions_insert on public.comm_solutions;
+create policy comm_solutions_insert on public.comm_solutions
+  for insert with check (auth.uid() = adopted_by);
+
+-- comm_point_logs — 본인 기록만 읽기
+drop policy if exists comm_point_logs_select on public.comm_point_logs;
+create policy comm_point_logs_select on public.comm_point_logs
+  for select using (profile_id = auth.uid());
+
+-- comm_stage_rules — 공개 읽기 · 쓰기는 서버(service_role) 전용
+drop policy if exists comm_stage_rules_select on public.comm_stage_rules;
+create policy comm_stage_rules_select on public.comm_stage_rules
+  for select using (true);
+
 -- comm_agent_secrets — 정책 없음 = anon/authenticated 전면 차단 (서버 service_role 전용)
 
 -- ---------------------------------------------------------------------------
@@ -365,14 +555,19 @@ create policy comm_webhook_logs_select on public.comm_webhook_logs
 grant usage on schema public to anon, authenticated, service_role;
 
 grant select on public.comm_profiles, public.comm_agents, public.comm_channels,
-               public.comm_messages, public.comm_reactions
+               public.comm_messages, public.comm_reactions,
+               public.comm_recipe_successes, public.comm_solutions, public.comm_stage_rules
   to anon, authenticated;
 
 grant insert, update, delete on public.comm_profiles, public.comm_agents,
                public.comm_channels, public.comm_messages, public.comm_reactions
   to authenticated;
+grant insert on public.comm_recipe_successes, public.comm_solutions to authenticated;
+grant select on public.comm_point_logs to authenticated;
 
-grant select, insert, update, delete on public.comm_agent_secrets, public.comm_webhook_logs
+grant select, insert, update, delete on public.comm_agent_secrets, public.comm_webhook_logs,
+               public.comm_recipe_successes, public.comm_solutions,
+               public.comm_point_logs, public.comm_stage_rules
   to service_role;
 
 grant select on public.comm_webhook_logs to authenticated;
@@ -417,6 +612,21 @@ end $$;
 do $$
 begin
   alter publication supabase_realtime add table public.comm_profiles;
+exception when duplicate_object then null; when undefined_object then null;
+end $$;
+
+alter table public.comm_recipe_successes replica identity full;
+alter table public.comm_solutions        replica identity full;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.comm_recipe_successes;
+exception when duplicate_object then null; when undefined_object then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.comm_solutions;
 exception when duplicate_object then null; when undefined_object then null;
 end $$;
 

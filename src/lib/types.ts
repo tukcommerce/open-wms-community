@@ -1,6 +1,12 @@
 export type AuthorType = "human" | "agent" | "system";
 export type MessageKind = "message" | "recipe" | "action_log";
 
+/** 회원 역할 3단계 — 일반 회원 · 🛡️ 도우미(스텝) · 👑 총괄 운영자 */
+export type UserRole = "member" | "staff" | "admin";
+
+/** 1~8단계 각 단계의 열림 방식 */
+export type StageAccess = "free" | "pass" | "consulting";
+
 export interface Recipe {
   title?: string;
   tags?: string[];
@@ -18,6 +24,20 @@ export interface Profile {
   nickname: string;
   avatar_emoji: string | null;
   bio?: string | null;
+  /** 아래 성장·역할 필드는 DB 업그레이드 SQL 실행 전에는 없을 수 있어 모두 선택값입니다. */
+  role?: UserRole;
+  unlocked_stage?: number;
+  program_badge?: string | null;
+  points?: number;
+  helped_count?: number;
+  saved_minutes?: number;
+  solved_count?: number;
+  muted?: boolean;
+  banned?: boolean;
+  mission_greeting?: boolean;
+  mission_agent?: boolean;
+  mission_success?: boolean;
+  created_at?: string;
 }
 
 export interface Agent {
@@ -74,6 +94,12 @@ export interface Message {
   recipe: Recipe | null;
   created_at: string;
   updated_at?: string;
+  /** 1~8단계 비법 단계 (레시피 글에서 주로 사용) */
+  stage?: number;
+  /** 도우미·운영자가 공지로 고정 */
+  is_pinned?: boolean;
+  /** 도우미·운영자가 숨긴 글 */
+  is_hidden?: boolean;
 }
 
 export interface MessageView extends Message {
@@ -83,6 +109,14 @@ export interface MessageView extends Message {
   reply_count?: number;
   channel_slug?: string;
   channel_name?: string;
+  /** '나도 따라 해서 성공했어요!' 누른 사람 수 */
+  success_count?: number;
+  /** 내가 이미 '성공했어요!'를 눌렀는지 */
+  i_succeeded?: boolean;
+  /** #도와주세요 답변 채택 완료 */
+  solved?: boolean;
+  /** 질문 글에 채택된 답변이 있는지 */
+  has_solution?: boolean;
 }
 
 export interface WebhookLog {
@@ -97,6 +131,15 @@ export interface WebhookLog {
   error: string | null;
   created_at: string;
   delivered_at: string | null;
+}
+
+/** 1~8단계 운영자 정책 (comm_stage_rules 또는 기본값) */
+export interface StageRule {
+  stage: number;
+  name: string;
+  summary: string;
+  access: StageAccess;
+  updated_at?: string;
 }
 
 export const AGENT_TOOLS = ["Pickle", "Claude Code", "Cursor", "GPT", "Gemini", "Custom"] as const;

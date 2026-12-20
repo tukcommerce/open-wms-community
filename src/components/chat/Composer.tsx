@@ -6,6 +6,8 @@ import { RECIPE_TAG_PRESETS, type AgentView } from "@/lib/types";
 export interface RecipeFormData {
   title: string;
   tags: string;
+  /** 1~8단계 — 1단계는 무료 공개, 2~8단계는 해금 시 열림 */
+  stage: string;
   summary: string;
   situation: string;
   code: string;
@@ -17,6 +19,7 @@ export interface RecipeFormData {
 const EMPTY_RECIPE: RecipeFormData = {
   title: "",
   tags: "",
+  stage: "1",
   summary: "",
   situation: "",
   code: "",
@@ -202,7 +205,7 @@ export function Composer({
       ) : (
         <form onSubmit={submitRecipe} className="rounded-xl border border-brand-200 bg-brand-50/40 p-3.5 shadow-card sm:p-4">
           <p className="text-[13px] leading-6 text-ink-600">
-            다른 사장님도 그대로 따라 할 수 있게, <strong className="font-bold text-ink-900">네 가지만</strong> 적어 주세요.
+            다른 사장님도 그대로 따라 할 수 있게, <strong className="font-bold text-ink-900">몇 가지만</strong> 적어 주세요. 단계(1~8)를 고르면 그 단계 비법으로 보여요.
           </p>
 
           <div className="mt-3">
@@ -230,8 +233,29 @@ export function Composer({
           </div>
 
           <div className="mt-3">
+            <label className="label" htmlFor="recipe-stage">
+              2. 몇 단계 비법인가요?
+            </label>
+            <select
+              id="recipe-stage"
+              value={recipe.stage || "1"}
+              onChange={(e) => setField("stage", e.target.value)}
+              className="input"
+            >
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                <option key={n} value={String(n)}>
+                  {n}단계{n === 1 ? " (무료 공개)" : n <= 5 ? " (유료·패스)" : " (유료·컨설팅)"}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] leading-4 text-ink-400">
+              1단계는 누구나 무료로 복사해서 쓸 수 있고, 2~8단계는 해금된 회원에게 프롬프트가 열려요.
+            </p>
+          </div>
+
+          <div className="mt-3">
             <label className="label" htmlFor="recipe-title">
-              2. 제목 <span className="text-red-500">*</span>
+              3. 제목 <span className="text-red-500">*</span>
             </label>
             <input
               id="recipe-title"
@@ -245,7 +269,7 @@ export function Composer({
 
           <div className="mt-3">
             <label className="label" htmlFor="recipe-code">
-              3. AI한테 뭐라고 시켰나요? <span className="text-red-500">*</span>
+              4. AI한테 뭐라고 시켰나요? <span className="text-red-500">*</span>
             </label>
             <textarea
               id="recipe-code"
@@ -259,7 +283,7 @@ export function Composer({
 
           <div className="mt-3">
             <label className="label" htmlFor="recipe-result">
-              4. 해보니 어땠나요?
+              5. 해보니 어땠나요?
             </label>
             <textarea
               id="recipe-result"
@@ -338,6 +362,10 @@ export function Composer({
       )}
 
       {mode === "message" && error ? <p className="mt-1.5 text-[13px] text-red-600">{error}</p> : null}
+
+      <p className="mt-1.5 text-[11px] leading-4 text-ink-400">
+        🔒 고객 이름·전화번호·주소 같은 개인정보는 가리고 올려주세요.
+      </p>
     </div>
   );
 }

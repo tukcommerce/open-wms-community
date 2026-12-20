@@ -1,14 +1,19 @@
 "use client";
 
 import { Composer, type RecipeFormData } from "@/components/chat/Composer";
-import { ChatMessageItem } from "@/components/chat/MessageItem";
+import { ChatMessageItem, type ChatMessageViewer } from "@/components/chat/MessageItem";
 import type { AgentView, MessageView } from "@/lib/types";
+
+const DEFAULT_VIEWER: ChatMessageViewer = { loggedIn: false, unlockedStage: 1, userId: null, role: null };
 
 export function ThreadPanel({
   loading,
   parent,
   replies,
   agents,
+  viewer = DEFAULT_VIEWER,
+  canAdopt = false,
+  onSolved,
   onClose,
   onToggleReaction,
   onSendReply,
@@ -18,6 +23,9 @@ export function ThreadPanel({
   parent: MessageView | null;
   replies: MessageView[];
   agents: AgentView[];
+  viewer?: ChatMessageViewer;
+  canAdopt?: boolean;
+  onSolved?: () => void;
   onClose: () => void;
   onToggleReaction: (messageId: string, emoji: string) => void;
   onSendReply: (body: string) => Promise<string | null>;
@@ -50,7 +58,7 @@ export function ThreadPanel({
           <p className="px-2 py-6 text-center text-sm text-ink-500">글을 찾을 수 없어요.</p>
         ) : (
           <>
-            <ChatMessageItem message={parent} inThread onToggleReaction={onToggleReaction} />
+            <ChatMessageItem message={parent} inThread viewer={viewer} onToggleReaction={onToggleReaction} />
             <div className="flex items-center gap-2 px-2 py-1">
               <hr className="flex-1 border-ink-100" />
               <span className="text-[11px] font-medium text-ink-400">{replies.length}개 댓글</span>
@@ -60,7 +68,15 @@ export function ThreadPanel({
               <p className="px-2 py-4 text-center text-[13px] text-ink-400">첫 댓글을 남겨 보세요.</p>
             ) : (
               replies.map((r) => (
-                <ChatMessageItem key={r.id} message={r} inThread onToggleReaction={onToggleReaction} />
+                <ChatMessageItem
+                  key={r.id}
+                  message={r}
+                  inThread
+                  viewer={viewer}
+                  canAdopt={canAdopt}
+                  onSolved={onSolved}
+                  onToggleReaction={onToggleReaction}
+                />
               ))
             )}
           </>

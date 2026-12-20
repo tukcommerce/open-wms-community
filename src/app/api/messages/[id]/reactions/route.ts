@@ -12,6 +12,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const ctx = await getAuthContext();
   if (!ctx) return jsonError(401, "로그인이 필요합니다.");
+  if (ctx.profile.banned) return jsonError(403, "이용이 제한된 계정입니다.");
 
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;

@@ -7,7 +7,7 @@
  *    쓰지 않습니다. 초등학생도 5초 만에 읽고 따라 할 수 있는 말로만 씁니다.
  */
 
-import { SITE_HOST } from "@/lib/site";
+import { FREE_WMS_REPO_DISPLAY, FREE_WMS_REPO_URL, SITE_HOST } from "@/lib/site";
 import { STAGES } from "@/lib/stages";
 
 export const MANUAL_TITLE = "창고 프로그램 매뉴얼 북";
@@ -105,8 +105,8 @@ export type ManualStep = {
   tip?: string;
   /** 두 번째 팁 박스 — 클로드 웹(claude.ai) 403 안내처럼 따로 눈에 띄게 보여 줄 내용 */
   extraTip?: { title: string; body: string; copy?: { label: string; text: string } };
-  /** 단계 아래에 크게 보여 줄 바로 가기 버튼 (예: 💡 따라하기 모음 보러가기 (/recipes)) */
-  link?: { href: string; label: string; desc?: string };
+  /** 단계 아래에 크게 보여 줄 바로 가기 버튼 (예: 💡 따라하기 모음 보러가기 (/recipes) · 📦 무료 창고 프로그램 GitHub 저장소) */
+  link?: { href: string; label: string; desc?: string; external?: boolean; urlText?: string };
 };
 
 export const MANUAL_STEPS: ManualStep[] = [
@@ -115,11 +115,19 @@ export const MANUAL_STEPS: ManualStep[] = [
     emoji: "📦",
     title: "무료 창고 프로그램 받기 (1단계 시작)",
     lead:
-      "모임에서 공짜로 나눠 주는 창고 프로그램을 준비해요. 내가 직접 찾아 헤맬 필요 없이, 내 AI 비서한테 아래 말을 그대로 복사해서 보내면 돼요.",
+      "모임에서 공짜로 나눠 주는 창고 프로그램(1단계 무료 오픈소스)을 GitHub에 공개했어요. 아래 버튼을 누르면 받는 곳으로 바로 가요. 저장소 안 README.md의 3단계 순서만 따라 하면 10분이면 내 창고를 띄울 수 있어요. 내가 직접 하기 어려우면, 내 AI 비서한테 아래 말을 그대로 복사해서 보내도 돼요.",
     promptLabel: "AI한테 그대로 시킬 말",
     prompt:
-      "무료 창고 프로그램을 쓰고 싶어. '창고 프로그램 무료로 고쳐 쓰는 모임'(https://open-wms-community.vercel.app)에서 무료 창고 프로그램을 받는 방법을 찾아서, 내가 따라 할 수 있게 순서대로 하나씩 알려줘. 내가 뭘 누르면 되는지도 같이 알려줘.",
+      "무료 창고 프로그램을 쓰고 싶어. '창고 프로그램 무료로 고쳐 쓰는 모임'(https://open-wms-community.vercel.app)에서 무료 창고 프로그램을 받는 방법을 찾아서, 내가 따라 할 수 있게 순서대로 하나씩 알려줘. 무료 창고 프로그램 저장소는 https://github.com/tukcommerce/open-wms-lite 야. 내가 뭘 누르면 되는지도 같이 알려줘.",
     promptNote: "내가 직접 받기 어려우면 '대신 받아줘'라고 말해도 돼요.",
+    link: {
+      href: FREE_WMS_REPO_URL,
+      label: "📦 무료 창고 프로그램 받으러 가기 (GitHub 저장소)",
+      desc:
+        "README.md의 3단계 순서: ① Supabase에서 init.sql 한 번 실행 → ② Vercel 배포 버튼 누르기 → ③ 설정에서 내 AI 비서 연결. 로그인 없이 먼저 맛보고 싶으면 배포한 주소 뒤에 /demo를 붙여 3분 체험을 해 보세요.",
+      external: true,
+      urlText: FREE_WMS_REPO_DISPLAY,
+    },
     tip: "AI가 '어떤 프로그램을 쓰고 있나요?' 하고 물어보면, 쓰고 있는 AI 이름(피클·챗GPT·클로드)을 알려 주면 돼요.",
   },
   {
@@ -426,7 +434,9 @@ export function manualArticleBody(): string {
       const extra = s.prompt ? ` AI한테 그대로 시킬 말: ${s.prompt}` : "";
       const acts = s.actions ? ` ${s.actions.map((a) => a.title).join(" ")}` : "";
       const tip = s.extraTip ? ` ${s.extraTip.title} ${s.extraTip.body}` : "";
-      const link = s.link ? ` ${s.link.label}${s.link.desc ? ` — ${s.link.desc}` : ""}` : "";
+      const link = s.link
+        ? ` ${s.link.label}${s.link.urlText ? ` (${s.link.urlText})` : ""}${s.link.desc ? ` — ${s.link.desc}` : ""}`
+        : "";
       return `${s.number}단계 ${s.title}: ${s.lead}${extra}${acts}${tip}${link}`;
     }).join(" ")}`,
   );

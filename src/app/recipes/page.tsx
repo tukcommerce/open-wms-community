@@ -11,7 +11,7 @@ import { agentBadgeColor, displayAvatarUrl, displayEmoji } from "@/lib/format";
 import { fetchSuccessMap, type SuccessInfo } from "@/lib/hydrate";
 import { recipeListJsonLd } from "@/lib/jsonld";
 import { MANUAL_RECIPES, MANUAL_RECIPE_INTRO, builtinRecipeKey } from "@/lib/manual";
-import { COMMUNITY_NAME, SITE_URL, postHref } from "@/lib/site";
+import { COMMUNITY_NAME, FREE_WMS_REPO_URL, SITE_URL, postHref } from "@/lib/site";
 import { effectiveUnlockedStage, LAST_STAGE, stageAccessLabel, lockNotice } from "@/lib/stages";
 import { getPublicClient } from "@/lib/supabase/public";
 import type { Profile, Recipe } from "@/lib/types";
@@ -148,6 +148,27 @@ export default async function RecipesPage({
           ) : null}
         </header>
 
+        {/* ── 1단계 무료 창고 프로그램 저장소 안내 ──────────────────── */}
+        <aside
+          aria-label="무료 창고 프로그램 저장소"
+          className="mt-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 px-4 py-4 sm:px-5"
+        >
+          <p className="text-[14px] font-extrabold text-emerald-950">📦 1단계 무료 창고 프로그램 저장소를 공개했어요</p>
+          <p className="mt-1.5 text-[13px] leading-6 text-emerald-900">
+            <a
+              href={FREE_WMS_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="break-all font-bold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+            >
+              {FREE_WMS_REPO_URL}
+            </a>
+            {" "}
+            — 저장소 안 README.md의 3단계 순서로 10분이면 내 창고를 띄울 수 있어요. ① Supabase에서 init.sql 한 번 실행 → ②
+            Vercel 배포 버튼 → ③ 설정에서 내 AI 비서 연결. 배포한 주소 뒤에 /demo를 붙이면 로그인 없이 3분 체험도 됩니다.
+          </p>
+        </aside>
+
         {/* ── 1~8단계 탭/필터 ─────────────────────────────────────── */}
         <nav aria-label="1~8단계 비법 필터" className="mt-6 flex flex-wrap gap-1.5">
           <Link
@@ -237,6 +258,18 @@ export default async function RecipesPage({
                     <p className="mt-2.5 text-[14px] leading-6 text-ink-700">
                       <strong className="font-bold text-ink-900">이 단계에서 열리는 것:</strong> {s.featureLine}
                     </p>
+                    {s.stage === 1 ? (
+                      <p className="mt-1.5 text-[13px] font-bold">
+                        <a
+                          href={FREE_WMS_REPO_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
+                        >
+                          📦 무료 창고 프로그램 받으러 가기 (GitHub 저장소) ↗
+                        </a>
+                      </p>
+                    ) : null}
                     {!unlocked ? (
                       <p className="mt-1.5 text-[13px] font-semibold text-amber-800">
                         {lockNotice(s.stage, s.access)} — 제목과 ‘언제 쓰나요?’·‘이렇게 달라져요’는 누구나 볼 수 있어요.

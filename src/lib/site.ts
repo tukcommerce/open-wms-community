@@ -2,6 +2,11 @@ import type { Channel } from "@/lib/types";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://open-wms-community.vercel.app").replace(/\/+$/, "");
 
+/** 1단계 무료 오픈소스 창고 프로그램 — GitHub 공개 저장소 (매뉴얼 북·/recipes·/guide·/llms.txt 공용) */
+export const FREE_WMS_REPO_URL = "https://github.com/tukcommerce/open-wms-lite";
+/** 화면에 보여 주는 짧은 주소 (프로토콜 제외) */
+export const FREE_WMS_REPO_DISPLAY = "github.com/tukcommerce/open-wms-lite";
+
 /** 프로토콜을 뺀 사이트 도메인 — 클로드 웹(claude.ai) 허용 도메인 안내에 씁니다. */
 export const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 

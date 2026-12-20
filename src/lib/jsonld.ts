@@ -431,7 +431,9 @@ export function manualJsonLd() {
             ...(s.actions ?? []).map((a) => a.title),
             s.tip ?? "",
             s.extraTip ? `${s.extraTip.title} ${s.extraTip.body}` : "",
-            s.link ? `${s.link.label}${s.link.desc ? ` — ${s.link.desc}` : ""}` : "",
+            s.link
+              ? `${s.link.label}${s.link.urlText ? ` (${s.link.urlText})` : ""}${s.link.desc ? ` — ${s.link.desc}` : ""}${s.link.external ? ` ${s.link.href}` : ""}`
+              : "",
           ]
             .filter(Boolean)
             .join(" "),

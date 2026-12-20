@@ -323,13 +323,30 @@ export function ManualBook({ showBreadcrumb = false }: { showBreadcrumb?: boolea
               ) : null}
 
               {s.link ? (
-                <div className="mt-4 rounded-xl border-2 border-brand-300 bg-brand-50 px-4 py-4 text-center print:hidden">
-                  <Link
-                    href={s.link.href}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3.5 text-[16px] font-extrabold text-white shadow-card transition-colors hover:bg-brand-700 sm:w-auto sm:px-6"
-                  >
-                    {s.link.label}
-                  </Link>
+                <div className="mt-4 rounded-xl border-2 border-brand-300 bg-brand-50 px-4 py-4 text-center print:border-ink-200 print:bg-white">
+                  {s.link.external ? (
+                    <a
+                      href={s.link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3.5 text-[16px] font-extrabold text-white shadow-card transition-colors hover:bg-brand-700 sm:w-auto sm:px-6 print:hidden"
+                    >
+                      {s.link.label}{" "}
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  ) : (
+                    <Link
+                      href={s.link.href}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3.5 text-[16px] font-extrabold text-white shadow-card transition-colors hover:bg-brand-700 sm:w-auto sm:px-6 print:hidden"
+                    >
+                      {s.link.label}
+                    </Link>
+                  )}
+                  {s.link.urlText ? (
+                    <p className="mt-2 break-all font-mono text-[13px] font-bold text-brand-800">
+                      {s.link.urlText}
+                    </p>
+                  ) : null}
                   {s.link.desc ? <p className="mt-2 text-[13px] leading-6 text-brand-900/80">{s.link.desc}</p> : null}
                 </div>
               ) : null}

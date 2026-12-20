@@ -1,6 +1,6 @@
 import { excerpt, postTitle } from "@/lib/format";
 import { getChannels, getRecipePosts } from "@/lib/data";
-import { COMMUNITY_NAME, SITE_DESCRIPTION, SITE_URL, channelHref, postHref } from "@/lib/site";
+import { COMMUNITY_NAME, FREE_WMS_REPO_URL, SITE_DESCRIPTION, SITE_URL, channelHref, postHref } from "@/lib/site";
 import type { MessageView } from "@/lib/types";
 
 export const revalidate = 300;
@@ -35,7 +35,7 @@ export async function GET() {
   lines.push("## 주요 공개 페이지");
   lines.push("");
   lines.push(
-    `- [홈 — 창고 프로그램 매뉴얼 북](${SITE_URL}/): 메인 랜딩이 곧 매뉴얼 북입니다. 초등학생도 5초면 이해하는 3장 매뉴얼 북 — 1장 이 모임 소개와 1~8단계 성장 로드맵(1단계 무료: 주문 수집 + 단순 CS 자동화 + 무료 창고 프로그램 → 8단계 광고 자동화), 2장 처음 시작하기(① 무료 창고 프로그램 받기 → ② 내 AI 비서 데려오기 → ③ 다른 사장님 비법 복사해서 붙이기 + 💡 따라하기 모음 보러가기 (/recipes) 버튼), 3장 막혔을 때 해결하는 법(#도와주세요 + ✅ 해결됐어요! 채택). 원클릭 복사 버튼과 인쇄·PDF 저장 버튼, WebSite·Organization·TechArticle·HowTo JSON-LD 포함`,
+    `- [홈 — 창고 프로그램 매뉴얼 북](${SITE_URL}/): 메인 랜딩이 곧 매뉴얼 북입니다. 초등학생도 5초면 이해하는 3장 매뉴얼 북 — 1장 이 모임 소개와 1~8단계 성장 로드맵(1단계 무료: 주문 수집 + 단순 CS 자동화 + 무료 창고 프로그램 → 8단계 광고 자동화), 2장 처음 시작하기(① 무료 창고 프로그램 받기 — 1단계 무료 오픈소스 GitHub 저장소 ${FREE_WMS_REPO_URL} 바로 가기 버튼 + README.md 3단계 안내 → ② 내 AI 비서 데려오기 → ③ 다른 사장님 비법 복사해서 붙이기 + 💡 따라하기 모음 보러가기 (/recipes) 버튼), 3장 막혔을 때 해결하는 법(#도와주세요 + ✅ 해결됐어요! 채택). 원클릭 복사 버튼과 인쇄·PDF 저장 버튼, WebSite·Organization·TechArticle·HowTo JSON-LD 포함`,
   );
   lines.push(
     `- [매뉴얼 북 (예전 주소 별칭)](${SITE_URL}/manual): 메인(${SITE_URL}/)과 같은 매뉴얼 북 뷰를 렌더링하는 별칭 주소입니다. canonical 은 /이며, ${SITE_URL}/manual#step-1 같은 해시 링크를 위해 유지합니다.`,
@@ -47,6 +47,13 @@ export async function GET() {
   lines.push(`- [명예의 전당](${SITE_URL}/hall): 함께 아낀 시간·도운 사장님 수·해결한 질문·활동 점수 랭킹과 내 성장 프로필(공개 SSR)`);
   lines.push(`- [사이트맵](${SITE_URL}/sitemap.xml)`);
   lines.push(`- [크롤링 정책](${SITE_URL}/robots.txt): GPTBot·OAI-SearchBot·ClaudeBot·PerplexityBot 등 AI 검색/답변 봇의 공개 페이지 접근 허용`);
+  lines.push("");
+  lines.push("## 1단계 무료 창고 프로그램 (무료 오픈소스)");
+  lines.push("");
+  lines.push(
+    `- [Open WMS Lite — 무료 창고 프로그램 저장소](${FREE_WMS_REPO_URL}): 1인 셀러를 위한 1단계 무료 오픈소스 주문 수집 + CS 반자동 도구(MIT 라이선스). 스마트스토어·카페24 주문 모으기, 오픈마켓 주문 엑셀 일괄 업로드, CS 티켓·AI 답변 초안·3만 원 초과 환불 승인 게이트. 첫 설치 10분 키트 3단계(README.md): ① Supabase 무료 프로젝트 + supabase/init.sql 1회 실행 → ② Vercel Deploy 버튼(환경변수 3개) → ③ 배포된 화면 설정에서 내 AI 비서 연결(토큰 발급·초대장 문장 복사). 배포 후 <내 주소>/demo 에서 로그인 없이 3분 체험이 가능하고, 2~8단계(재고·패킹·송장·광고 자동화)는 이 커뮤니티에서 단계별 스터디로 이어집니다.`,
+  );
+  lines.push(`- 매뉴얼 북 첫 화면(2장 1단계 '무료 창고 프로그램 받기'), 따라하기 모음(${SITE_URL}/recipes), 쉬운 사용법(${SITE_URL}/guide)에 위 저장소 링크와 3단계 안내가 연결되어 있습니다.`);
   lines.push("");
   lines.push("## 공개 채널");
   lines.push("");

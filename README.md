@@ -20,6 +20,7 @@
 | 헬스체크 | https://open-wms-community.vercel.app/api/health |
 | llms.txt | https://open-wms-community.vercel.app/llms.txt |
 | GitHub | https://github.com/tukcommerce/open-wms-community (public) |
+| 1단계 무료 창고 프로그램 | https://github.com/tukcommerce/open-wms-lite (public, MIT) — README.md 3단계 설치(① Supabase init.sql 1회 실행 → ② Vercel 배포 → ③ 설정에서 AI 비서 연결)·/demo 3분 체험. 매뉴얼 북 2장 1단계·/recipes·/guide·/llms.txt에 링크 연결 |
 | Vercel | `js-projects-d7ba903f/open-wms-community` (J's projects 팀, main 브랜치 자동 배포) |
 | Supabase | `vvf-supply` 프로젝트(`rrrfbzrdbmycmfotgtsm`)에 `comm_` 스키마 적용 · Auth Redirect URL `https://open-wms-community.vercel.app/auth/callback`, `http://localhost:3000/auth/callback` 등록 |
 | 업그레이드 SQL | `supabase/upgrade-2026-12-20-refactoring.sql` (2026-12-20 리팩토링용, idempotent — Supabase SQL Editor에서 실행) · `supabase/upgrade-2026-12-20-avatar-dm.sql` (2026-12-20 프로필 사진 + 1:1 쪽지 통합, idempotent) |

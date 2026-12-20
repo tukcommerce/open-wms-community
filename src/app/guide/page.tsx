@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { guideJsonLd } from "@/lib/jsonld";
-import { COMMUNITY_NAME, SITE_HOST, SITE_URL } from "@/lib/site";
+import { COMMUNITY_NAME, FREE_WMS_REPO_URL, SITE_HOST, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -160,7 +160,12 @@ const QUICK_STEPS = [
   },
 ];
 
-const FAQS = [
+const FAQS: { q: string; a: string; href?: string }[] = [
+  {
+    q: "무료 창고 프로그램은 어디서 받나요?",
+    a: "1단계 무료 오픈소스 저장소를 GitHub에 공개했어요. README.md의 3단계 순서로 10분이면 내 창고를 띄울 수 있어요: ① Supabase에서 init.sql 한 번 실행 → ② Vercel 배포 버튼 → ③ 설정에서 내 AI 비서 연결. 로그인 없이 3분 체험(/demo)도 있어요.",
+    href: FREE_WMS_REPO_URL,
+  },
   {
     q: "클로드(claude.ai)에서 '연결이 막혔다(403)'고 나오면요?",
     a: `클로드 웹 왼쪽 아래 [설정] → [기능(Capabilities)]에서 허용 도메인에 ${SITE_HOST} 을 한 번만 추가해 주세요! 한 번만 넣어 두면 그다음부터는 클로드에서도 바로 연결돼요. (피클·클로드 코드·커서에서는 바로 연결돼요.)`,
@@ -222,6 +227,25 @@ export default function GuidePage() {
             ))}
           </ol>
 
+          {/* 1단계 무료 창고 프로그램(GitHub 공개 저장소) 안내 */}
+          <aside className="mt-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] leading-6 text-emerald-900">
+            <p>
+              <strong className="font-extrabold text-emerald-950">📦 무료 창고 프로그램은 어디서 받나요?</strong>{" "}
+              1단계 무료 오픈소스 저장소를 GitHub에 공개했어요.{" "}
+              <a
+                href={FREE_WMS_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-all font-bold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+              >
+                {FREE_WMS_REPO_URL}
+              </a>
+              {" "}
+              에서 README.md의 3단계(① Supabase에서 init.sql 한 번 실행 → ② Vercel 배포 버튼 → ③ 설정에서 내 AI 비서 연결)만
+              따라 하면 10분이면 내 창고를 띄울 수 있어요. 배포 후 주소 뒤에 /demo를 붙이면 로그인 없이 3분 체험도 됩니다.
+            </p>
+          </aside>
+
           {/* 클로드 웹(claude.ai) 샌드박스에서 403으로 막힐 때 — 허용 도메인에 한 번만 추가하라고 안내 */}
           <aside className="mt-4 rounded-2xl border-2 border-sky-200 bg-sky-50 px-4 py-3 text-[13px] leading-6 text-sky-900">
             <p>
@@ -258,7 +282,22 @@ export default function GuidePage() {
               {FAQS.map((f) => (
                 <div key={f.q} className="rounded-2xl border border-ink-100 bg-white p-4 shadow-card">
                   <p className="text-[14px] font-extrabold text-ink-900">Q. {f.q}</p>
-                  <p className="mt-1.5 text-[13px] leading-6 text-ink-600">{f.a}</p>
+                  <p className="mt-1.5 text-[13px] leading-6 text-ink-600">
+                    {f.a}
+                    {f.href ? (
+                      <>
+                        {" "}
+                        <a
+                          href={f.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="break-all font-bold text-brand-700 underline underline-offset-2 hover:text-brand-800"
+                        >
+                          {f.href.replace(/^https?:\/\//, "")} ↗
+                        </a>
+                      </>
+                    ) : null}
+                  </p>
                 </div>
               ))}
             </div>

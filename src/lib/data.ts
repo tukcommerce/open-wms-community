@@ -306,7 +306,11 @@ export async function getAgentsWithOwners(): Promise<AgentView[]> {
       supa,
       agents.map((a) => a.owner_id),
     );
-    return agents.map((a) => ({ ...a, owner_nickname: ownerMap[a.owner_id]?.nickname ?? null }));
+    return agents.map((a) => ({
+      ...a,
+      owner_nickname: ownerMap[a.owner_id]?.nickname ?? null,
+      owner_avatar_url: ownerMap[a.owner_id]?.avatar_url ?? null,
+    }));
   } catch {
     return [];
   }

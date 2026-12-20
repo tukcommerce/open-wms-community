@@ -1,6 +1,6 @@
 import { getAuthContext } from "@/lib/auth";
 import { addGrowth } from "@/lib/growth";
-import { isSchemaGapError, normalizeProfile, PROFILE_COLUMNS } from "@/lib/hydrate";
+import { isSchemaGapError, normalizeProfile, selectProfiles } from "@/lib/hydrate";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { isStaffOrAdmin } from "@/lib/roles";
 import { isUuid } from "@/lib/service";
@@ -82,14 +82,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   if (Object.keys(patch).length > 0) {
-    const { data, error } = await admin
-      .from("comm_profiles")
-      .update(patch)
-      .eq("id", id)
-      .select(PROFILE_COLUMNS)
-      .single();
-    if (error || !data) {
-      if (error && isSchemaGapError(error)) {
+    const { error } = await admin.from("comm_profiles").update(patch).eq("id", id);
+    if (error) {
+      if (isSchemaGapError(error)) {
         return jsonError(503, "회원 관리 기능을 준비 중이에요. (업그레이드 SQL 적용이 필요합니다)");
       }
       return jsonError(500, `회원 정보 저장 실패: ${error?.message ?? "unknown"}`);
@@ -101,11 +96,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!granted) return jsonError(503, "포인트 기능을 준비 중이에요. (업그레이드 SQL 적용이 필요합니다)");
   }
 
-  const { data: fresh, error: freshErr } = await admin
-    .from("comm_profiles")
-    .select(PROFILE_COLUMNS)
-    .eq("id", id)
-    .maybeSingle();
+  const { data: fresh, error: freshErr } = await selectProfiles<Partial<Profile>>((cols) =>
+    admin.from("comm_profiles").select(cols).eq("id", id).maybeSingle(),
+  );
   if (freshErr || !fresh) return jsonOk({ profile: { id } });
-  return jsonOk({ profile: normalizeProfile(fresh as Partial<Profile>), points_delta: pointsDelta });
+  return jsonOk({ profile: normalizeProfile(fresh), points_delta: pointsDelta });
 }

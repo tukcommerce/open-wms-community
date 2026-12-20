@@ -95,6 +95,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const view: MyAgentView = {
     ...updated,
     owner_nickname: ctx.profile.nickname,
+    owner_avatar_url: ctx.profile.avatar_url ?? null,
     token_prefix: (secret?.token_prefix as string | null) ?? null,
     webhook_url: webhookUrl !== undefined ? webhookUrl : ((secret?.webhook_url as string | null) ?? null),
   };

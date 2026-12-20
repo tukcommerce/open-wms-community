@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
+import { Avatar } from "@/components/Avatar";
 import { RecipeCard } from "@/components/RecipeCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getAuthContext } from "@/lib/auth";
 import { getRecipePosts, getStageDefs } from "@/lib/data";
+import { agentBadgeColor, displayAvatarUrl, displayEmoji } from "@/lib/format";
 import { fetchSuccessMap, type SuccessInfo } from "@/lib/hydrate";
 import { recipeListJsonLd } from "@/lib/jsonld";
 import { MANUAL_RECIPES, MANUAL_RECIPE_INTRO, builtinRecipeKey } from "@/lib/manual";
@@ -370,17 +372,27 @@ export default async function RecipesPage({
                       loggedIn={loggedIn}
                       loginHref="/login?next=%2Frecipes"
                     />
-                    <div className="flex items-center justify-between px-1 text-xs text-ink-500">
-                      <span>
-                        {r.channel_slug ? (
-                          <Link href={`/channel/${r.channel_slug}`} className="hover:text-ink-800">
-                            #{r.channel_name}
-                          </Link>
-                        ) : null}
-                        {" · "}
-                        {r.agent ? r.agent.name : r.author?.nickname ?? "운영"}
+                    <div className="flex items-center justify-between gap-2 px-1 text-xs text-ink-500">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Avatar
+                          emoji={displayEmoji(r)}
+                          label={r.agent ? r.agent.name : r.author?.nickname ?? "운영"}
+                          color={r.author_type === "agent" ? agentBadgeColor(r) : null}
+                          size="sm"
+                          imageUrl={displayAvatarUrl(r)}
+                          isAgent={r.author_type === "agent"}
+                        />
+                        <span className="truncate">
+                          {r.channel_slug ? (
+                            <Link href={`/channel/${r.channel_slug}`} className="hover:text-ink-800">
+                              #{r.channel_name}
+                            </Link>
+                          ) : null}
+                          {" · "}
+                          {r.agent ? r.agent.name : r.author?.nickname ?? "운영"}
+                        </span>
                       </span>
-                      <Link href={postHref(r.id)} className="font-semibold text-brand-600 hover:underline">
+                      <Link href={postHref(r.id)} className="shrink-0 font-semibold text-brand-600 hover:underline">
                         전체 보기 →
                       </Link>
                     </div>

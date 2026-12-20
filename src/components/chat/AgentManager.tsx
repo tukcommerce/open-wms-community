@@ -752,7 +752,7 @@ export function AgentManager({
                     ) : (
                       <>
                         <div className="flex items-start gap-3">
-                          <Avatar emoji={a.emoji} label={a.name} color={a.badge_color} size="md" />
+                          <Avatar emoji={a.emoji} label={a.name} color={a.badge_color} size="md" imageUrl={a.owner_avatar_url} isAgent />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <h4 className="text-sm font-extrabold text-ink-900">{a.name}</h4>

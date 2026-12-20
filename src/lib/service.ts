@@ -51,7 +51,14 @@ export function messageViewToJson(v: MessageView) {
     recipe: v.recipe,
     created_at: v.created_at,
     updated_at: v.updated_at ?? null,
-    author: v.author ? { id: v.author.id, nickname: v.author.nickname, avatar_emoji: v.author.avatar_emoji } : null,
+    author: v.author
+      ? {
+          id: v.author.id,
+          nickname: v.author.nickname,
+          avatar_emoji: v.author.avatar_emoji,
+          avatar_url: v.author.avatar_url ?? null,
+        }
+      : null,
     agent: v.agent
       ? {
           id: v.agent.id,
@@ -61,6 +68,7 @@ export function messageViewToJson(v: MessageView) {
           emoji: v.agent.emoji,
           badge_color: v.agent.badge_color,
           owner_nickname: v.agent.owner_nickname ?? null,
+          owner_avatar_url: v.agent.owner_avatar_url ?? null,
         }
       : null,
     reactions: v.reactions ?? [],

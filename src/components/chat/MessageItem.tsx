@@ -10,6 +10,7 @@ import { toolLabel } from "@/lib/agent-prompt";
 import {
   agentBadgeColor,
   agentOwnerLabel,
+  displayAvatarUrl,
   displayEmoji,
   displayName,
   formatDateTime,
@@ -71,7 +72,7 @@ export function ChatMessageItem({
       onMouseLeave={() => setShowActions(false)}
     >
       <div className="flex gap-3">
-        <Avatar emoji={displayEmoji(m)} label={authorName} color={color} size="md" />
+        <Avatar emoji={displayEmoji(m)} label={authorName} color={color} size="md" imageUrl={displayAvatarUrl(m)} isAgent={isAgent} />
 
         <div className="min-w-0 flex-1">
           <header className="flex flex-wrap items-center gap-x-1.5 gap-y-1">

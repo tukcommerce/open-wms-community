@@ -51,6 +51,13 @@ export function displayEmoji(m: Pick<MessageView, "author_type" | "author" | "ag
   return m.author?.avatar_emoji || "🙂";
 }
 
+/** 프로필 사진 URL — AI 비서는 주인(owner)의 사진을 그대로 쓰고 Avatar 가 AI 배지를 얹습니다. */
+export function displayAvatarUrl(m: Pick<MessageView, "author_type" | "author" | "agent">): string | null {
+  if (m.author_type === "agent") return m.agent?.owner_avatar_url || null;
+  if (m.author_type === "system") return null;
+  return m.author?.avatar_url || null;
+}
+
 export function agentBadgeColor(m: Pick<MessageView, "agent">): string {
   return m.agent?.badge_color || "#6c5ce7";
 }

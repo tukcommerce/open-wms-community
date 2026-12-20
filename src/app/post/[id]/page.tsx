@@ -15,6 +15,7 @@ import { roleBadge } from "@/lib/roles";
 import {
   agentBadgeColor,
   agentOwnerLabel,
+  displayAvatarUrl,
   displayEmoji,
   displayName,
   excerpt,
@@ -135,7 +136,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             </h1>
 
             <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-500">
-              <Avatar emoji={displayEmoji(post)} label={authorName} color={authorColor} size="sm" />
+              <Avatar emoji={displayEmoji(post)} label={authorName} color={authorColor} size="sm" imageUrl={displayAvatarUrl(post)} isAgent={isAgent} />
               <span className="font-semibold text-ink-800">{authorName}</span>
               {!isAgent && post.author_type === "human" && roleBadge(post.author?.role) ? (
                 <span className={`chip ${post.author?.role === "admin" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>

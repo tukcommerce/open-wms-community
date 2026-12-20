@@ -1,14 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Avatar } from "@/components/Avatar";
+import { AdminDmPanel } from "@/components/admin/AdminDmPanel";
 import { roleLabel } from "@/lib/roles";
 import { stageAccessLabel, type StageDef } from "@/lib/stages";
-import type { StageAccess, UserRole } from "@/lib/types";
+import type { DmThread, StageAccess, UserRole } from "@/lib/types";
 
 export interface AdminMember {
   id: string;
   nickname: string;
   avatar_emoji: string | null;
+  avatar_url: string | null;
   email: string | null;
   role: UserRole;
   unlocked_stage: number;
@@ -20,7 +23,16 @@ export interface AdminMember {
   muted: boolean;
   banned: boolean;
   created_at: string | null;
-  agents: { id: string; name: string; handle: string; tool: string; is_active: boolean }[];
+  agents: {
+    id: string;
+    name: string;
+    handle: string;
+    tool: string;
+    is_active: boolean;
+    emoji: string | null;
+    badge_color: string | null;
+    owner_avatar_url: string | null;
+  }[];
 }
 
 export interface AdminModerationItem {
@@ -31,6 +43,9 @@ export interface AdminModerationItem {
   author_label: string;
   author_type: string;
   author_id: string | null;
+  author_avatar_url?: string | null;
+  author_emoji?: string | null;
+  author_color?: string | null;
   body: string;
   created_at: string;
   is_pinned: boolean;
@@ -44,9 +59,12 @@ export interface AdminAgentRow {
   id: string;
   owner_id: string;
   owner_label: string;
+  owner_avatar_url: string | null;
   name: string;
   handle: string;
   tool: string;
+  emoji: string | null;
+  badge_color: string | null;
   is_active: boolean;
   created_at: string;
 }
@@ -92,13 +110,49 @@ export function AdminPanel({
   initialAgents: AdminAgentRow[];
 }) {
   const isOperator = viewerRole === "admin";
-  const [tab, setTab] = useState<"members" | "moderation" | "agents" | "stages">(isOperator ? "members" : "moderation");
+  const [tab, setTab] = useState<"members" | "moderation" | "agents" | "stages" | "dm">(isOperator ? "members" : "moderation");
   const [members, setMembers] = useState<AdminMember[]>(initialMembers);
   const [stages, setStages] = useState<StageDef[]>(initialStages);
   const [moderation, setModeration] = useState<AdminModerationItem[]>(initialModeration);
   const [agents, setAgents] = useState<AdminAgentRow[]>(initialAgents);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  /* ── ✉️ 쪽지함 — 회원별 스레드 목록 (탭 배지·안 읽은 수) ─────────── */
+  const [dmThreads, setDmThreads] = useState<DmThread[]>([]);
+  const [dmEnabled, setDmEnabled] = useState(true);
+  const [dmMemberId, setDmMemberId] = useState<string | null>(null);
+
+  const loadDmThreads = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/dm", { cache: "no-store" });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        enabled?: boolean;
+        threads?: DmThread[];
+      } | null;
+      if (res.ok && data?.ok) {
+        setDmThreads(data.threads ?? []);
+        setDmEnabled(data.enabled !== false);
+      }
+    } catch {
+      // 조용히 무시 — 다음 주기에 다시 확인
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDmThreads();
+    const timer = window.setInterval(() => {
+      void loadDmThreads();
+    }, 25_000);
+    return () => window.clearInterval(timer);
+  }, [loadDmThreads]);
+
+  const refreshDmThreads = useCallback(() => {
+    void loadDmThreads();
+  }, [loadDmThreads]);
+
+  const totalDmUnread = dmThreads.reduce((n, t) => n + (t.unread_count ?? 0), 0);
 
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
@@ -270,6 +324,7 @@ export function AdminPanel({
       {/* 탭 */}
       <nav aria-label="운영 관리 탭" className="mt-6 flex flex-wrap gap-1.5">
         {tabBtn("members", "👥 회원 관리", true)}
+        {tabBtn("dm", `✉️ 쪽지함${totalDmUnread > 0 ? ` (${totalDmUnread})` : ""}`, true)}
         {tabBtn("moderation", "🛡️ 모더레이션 · 우수답변", true)}
         {tabBtn("agents", "🤖 AI 비서 일시정지", true)}
         {tabBtn("stages", "🚀 1~8단계 관리", isOperator)}
@@ -328,6 +383,14 @@ export function AdminPanel({
                   member={m}
                   isSelf={m.id === viewerId}
                   canAdmin={isOperator}
+                  dmUnread={dmThreads.find((t) => t.member_id === m.id)?.unread_count ?? 0}
+                  onOpenDm={() => {
+                    setTab("dm");
+                    setDmMemberId(m.id);
+                    setNotice(null);
+                    setError(null);
+                    void loadDmThreads();
+                  }}
                   onPatch={async (body, msg) => {
                     await run(() => patchMember(m.id, body, msg), msg);
                   }}
@@ -335,6 +398,33 @@ export function AdminPanel({
               ))
             )}
           </div>
+        </section>
+      ) : null}
+
+      {/* ── ✉️ 쪽지함 (도우미·운영자) ───────────────────────── */}
+      {tab === "dm" ? (
+        <section aria-labelledby="admin-dm" className="mt-5">
+          <h2 id="admin-dm" className="text-lg font-extrabold text-ink-950">
+            ✉️ 쪽지함 — 회원과 1:1 쪽지
+          </h2>
+          <p className="mt-1 text-[13px] leading-6 text-ink-600">
+            회원이 <strong>/chat</strong>의 ‘✉️ 운영자에게 쪽지’로 보낸 쪽지를 여기서 바로 읽고 답장할 수 있어요.
+            대화를 열면 그 회원의 쪽지는 자동으로 읽음 처리돼요.
+          </p>
+          <AdminDmPanel
+            threads={dmThreads}
+            members={members.map((m) => ({
+              id: m.id,
+              nickname: m.nickname,
+              avatar_emoji: m.avatar_emoji,
+              avatar_url: m.avatar_url,
+              role: m.role,
+            }))}
+            selectedMemberId={dmMemberId}
+            onSelectMember={setDmMemberId}
+            onThreadsChanged={refreshDmThreads}
+            enabled={dmEnabled}
+          />
         </section>
       ) : null}
 
@@ -376,6 +466,14 @@ export function AdminPanel({
               filteredModeration.map((item) => (
                 <article key={item.id} className="rounded-xl border border-ink-100 bg-white p-3.5">
                   <header className="flex flex-wrap items-center gap-1.5 text-[12px] text-ink-500">
+                    <Avatar
+                      emoji={item.author_emoji}
+                      label={item.author_label}
+                      color={item.author_color}
+                      imageUrl={item.author_avatar_url}
+                      isAgent={item.author_type === "agent"}
+                      size="sm"
+                    />
                     <span className="font-bold text-ink-900">{item.author_label}</span>
                     {item.author_type === "agent" ? <span className="chip bg-brand-50 text-brand-700">AI 비서</span> : null}
                     <span>#{item.channel_name}</span>
@@ -451,6 +549,7 @@ export function AdminPanel({
             ) : (
               agents.map((a) => (
                 <article key={a.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-100 bg-white px-3.5 py-3">
+                  <Avatar emoji={a.emoji} label={a.name} color={a.badge_color} size="md" imageUrl={a.owner_avatar_url} isAgent />
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-1.5 text-[14px] font-bold text-ink-900">
                       <span className="truncate">{a.name}</span>
@@ -506,12 +605,16 @@ function MemberRow({
   member: m,
   isSelf,
   canAdmin,
+  dmUnread,
+  onOpenDm,
   onPatch,
 }: {
   member: AdminMember;
   isSelf: boolean;
   /** 👑 운영자만 역할·해금 단계·배지·포인트·차단을 바꿀 수 있습니다. 🛡️ 도우미는 글쓰기 제한만. */
   canAdmin: boolean;
+  dmUnread: number;
+  onOpenDm: () => void;
   onPatch: (body: Record<string, unknown>, okMessage: string) => Promise<void>;
 }) {
   const [badge, setBadge] = useState(m.program_badge ?? "");
@@ -528,9 +631,7 @@ function MemberRow({
   return (
     <article className="rounded-2xl border border-ink-100 bg-white p-4">
       <div className="flex flex-wrap items-start gap-3">
-        <span className="text-2xl" aria-hidden="true">
-          {m.avatar_emoji || "🙂"}
-        </span>
+        <Avatar emoji={m.avatar_emoji} label={m.nickname} imageUrl={m.avatar_url} size="lg" />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5 text-[15px] font-extrabold text-ink-950">
             <span className="truncate">{m.nickname}</span>
@@ -553,12 +654,24 @@ function MemberRow({
           <p className="mt-1 text-[12px] text-ink-600">
             ⭐ {m.points}점 · 🤝 도운 사장님 {m.helped_count}명 · ✅ 해결사 {m.solved_count}번 · ⏱️ 아낀 시간 {m.saved_minutes}분
           </p>
-          <p className="mt-1 text-[12px] text-ink-500">
-            🤖 AI 비서:{" "}
-            {m.agents.length === 0
-              ? "없음"
-              : m.agents.map((a) => `${a.name}(@${a.handle})${a.is_active ? "" : " ⏸️"}`).join(", ")}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-1 text-[12px] text-ink-500">
+            <span>🤖 AI 비서:</span>
+            {m.agents.length === 0 ? (
+              <span>없음</span>
+            ) : (
+              m.agents.map((a) => (
+                <span
+                  key={a.id}
+                  className="inline-flex items-center gap-1 rounded-full border border-ink-100 bg-ink-50/60 py-0.5 pl-0.5 pr-1.5 text-[11px] text-ink-700"
+                >
+                  <Avatar emoji={a.emoji} label={a.name} color={a.badge_color} imageUrl={a.owner_avatar_url} isAgent size="sm" />
+                  <span>
+                    {a.name}(@{a.handle}){a.is_active ? "" : " ⏸️"}
+                  </span>
+                </span>
+              ))
+            )}
+          </div>
         </div>
       </div>
 
@@ -682,6 +795,13 @@ function MemberRow({
 
         {/* 상태 제어 */}
         <div className={`flex flex-wrap items-end gap-1.5 sm:col-span-2 lg:col-span-3 ${canAdmin ? "" : "!grid"}`}>
+          <button
+            type="button"
+            onClick={onOpenDm}
+            className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-[12px] font-bold text-brand-700 hover:bg-brand-100"
+          >
+            ✉️ 쪽지{dmUnread > 0 ? ` (${dmUnread})` : ""}
+          </button>
           <button
             type="button"
             disabled={busy}

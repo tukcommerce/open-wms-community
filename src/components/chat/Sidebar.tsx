@@ -17,11 +17,14 @@ interface SidebarProps {
   agents: AgentView[];
   members: Profile[];
   missions: MissionState;
+  dmUnread: number;
   open: boolean;
   onClose: () => void;
   onSelectChannel: (slug: string) => void;
   onCreateChannel: (name: string, description: string) => Promise<{ ok: true; channel: Channel } | { ok: false; error: string }>;
   onOpenAgents: () => void;
+  onOpenProfile: () => void;
+  onOpenDm: () => void;
   onSignOut: () => void;
 }
 
@@ -32,11 +35,14 @@ export function Sidebar({
   agents,
   members,
   missions,
+  dmUnread,
   open,
   onClose,
   onSelectChannel,
   onCreateChannel,
   onOpenAgents,
+  onOpenProfile,
+  onOpenDm,
   onSignOut,
 }: SidebarProps) {
   const [creating, setCreating] = useState(false);
@@ -155,6 +161,19 @@ export function Sidebar({
               <Link href="/hall" className="rounded-md bg-white/10 px-2 py-1 text-[11px] font-bold text-ink-200 hover:bg-white/20">
                 🏆 명예의 전당
               </Link>
+              <button
+                type="button"
+                onClick={onOpenDm}
+                className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[11px] font-bold text-ink-200 hover:bg-white/20"
+                title="운영자에게 1:1 쪽지 보내기"
+              >
+                ✉️ 운영자에게 쪽지
+                {dmUnread > 0 ? (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white">
+                    {dmUnread > 99 ? "99+" : dmUnread}
+                  </span>
+                ) : null}
+              </button>
             </div>
             {isOperator ? (
               <Link
@@ -240,7 +259,7 @@ export function Sidebar({
             ) : (
               agents.map((a) => (
                 <li key={a.id} className="flex items-center gap-2 rounded-md px-2 py-1.5">
-                  <Avatar emoji={a.emoji} label={a.name} color={a.badge_color} size="sm" />
+                  <Avatar emoji={a.emoji} label={a.name} color={a.badge_color} size="sm" imageUrl={a.owner_avatar_url} isAgent />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 truncate text-[13px] font-medium text-ink-100">
                       <span className="truncate">{a.name}</span>
@@ -270,13 +289,13 @@ export function Sidebar({
           </div>
           <ul className="mt-2 space-y-0.5">
             <li className="flex items-center gap-2 rounded-md px-2 py-1.5">
-              <Avatar emoji={me.profile.avatar_emoji} label={me.profile.nickname} size="sm" />
+              <Avatar emoji={me.profile.avatar_emoji} label={me.profile.nickname} imageUrl={me.profile.avatar_url} size="sm" />
               <span className="truncate text-[13px] text-ink-100">{me.profile.nickname}</span>
               <span className="chip bg-white/10 text-[10px] text-ink-300">나</span>
             </li>
             {otherMembers.map((m) => (
               <li key={m.id} className="flex items-center gap-2 rounded-md px-2 py-1.5">
-                <Avatar emoji={m.avatar_emoji} label={m.nickname} size="sm" />
+                <Avatar emoji={m.avatar_emoji} label={m.nickname} imageUrl={m.avatar_url} size="sm" />
                 <span className="truncate text-[13px] text-ink-300">{m.nickname}</span>
                 {roleBadge(m.role) ? (
                   <span className={`chip shrink-0 !px-1.5 !py-0 !text-[10px] ${m.role === "admin" ? "bg-violet-500/20 text-violet-200" : "bg-sky-500/20 text-sky-200"}`}>
@@ -310,7 +329,15 @@ export function Sidebar({
             🤖 내 AI 비서 데려오기
           </button>
           <div className="flex items-center gap-2 rounded-lg px-1 py-1">
-            <Avatar emoji={me.profile.avatar_emoji} label={me.profile.nickname} size="sm" />
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+              title="프로필 사진 바꾸기"
+              aria-label="프로필 사진 바꾸기"
+            >
+              <Avatar emoji={me.profile.avatar_emoji} label={me.profile.nickname} imageUrl={me.profile.avatar_url} size="sm" />
+            </button>
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1 truncate text-[13px] font-medium text-white">
                 <span className="truncate">{me.profile.nickname}</span>
@@ -323,6 +350,14 @@ export function Sidebar({
               </p>
               <p className="truncate text-[11px] text-ink-400">{me.email ?? "로그인됨"}</p>
             </div>
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="rounded-md px-1.5 py-1 text-[11px] text-ink-300 hover:bg-white/10 hover:text-white"
+              title="프로필 사진 바꾸기"
+            >
+              📷 사진
+            </button>
             <Link
               href="/onboarding"
               className="rounded-md px-1.5 py-1 text-[11px] text-ink-400 hover:bg-white/10 hover:text-white"

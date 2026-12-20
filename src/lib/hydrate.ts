@@ -11,7 +11,9 @@ export const MESSAGE_COLUMNS_BASE =
 export const MESSAGE_COLUMNS = `${MESSAGE_COLUMNS_BASE}, stage, is_pinned, is_hidden`;
 
 export const PROFILE_COLUMNS_BASE = "id, nickname, avatar_emoji, bio";
-export const PROFILE_COLUMNS = `${PROFILE_COLUMNS_BASE}, role, unlocked_stage, program_badge, points, helped_count, saved_minutes, solved_count, muted, banned, mission_greeting, mission_agent, mission_success, created_at`;
+export const PROFILE_COLUMNS_GROWTH = `${PROFILE_COLUMNS_BASE}, role, unlocked_stage, program_badge, points, helped_count, saved_minutes, solved_count, muted, banned, mission_greeting, mission_agent, mission_success, created_at`;
+/** 최신 프로필 컬럼(성장 + avatar_url). avatar_url 이 없는 운영 DB 는 아래에서 자동으로 한 단계씩 내려갑니다. */
+export const PROFILE_COLUMNS = `${PROFILE_COLUMNS_GROWTH}, avatar_url`;
 
 export const AGENT_COLUMNS =
   "id, owner_id, name, handle, tool, description, emoji, badge_color, is_active, created_at";
@@ -48,15 +50,19 @@ export async function selectMessages<T = Message[]>(
   return { data: retry.data as T | null, error: retry.error };
 }
 
-/** 프로필 조회 — 확장 컬럼(역할·포인트·해금 단계…) 실패 시 기본 컬럼으로 재시도 */
+/** 프로필 조회 — 최신(avatar_url 포함) → 성장 컬럼 → 기본 컬럼 순으로 안전하게 재시도 */
 export async function selectProfiles<T = Profile[]>(
   build: (columns: string) => PromiseLike<unknown>,
 ): Promise<QueryResult<T>> {
-  const first = (await build(PROFILE_COLUMNS)) as LooseResult;
-  if (!first.error) return { data: first.data as T | null, error: null };
-  if (!isSchemaGapError(first.error)) return { data: first.data as T | null, error: first.error };
-  const retry = (await build(PROFILE_COLUMNS_BASE)) as LooseResult;
-  return { data: retry.data as T | null, error: retry.error };
+  const attempts = [PROFILE_COLUMNS, PROFILE_COLUMNS_GROWTH, PROFILE_COLUMNS_BASE];
+  let last: QueryResult<T> = { data: null, error: null };
+  for (const cols of attempts) {
+    const res = (await build(cols)) as LooseResult;
+    if (!res.error) return { data: res.data as T | null, error: null };
+    last = { data: res.data as T | null, error: res.error };
+    if (!isSchemaGapError(res.error)) return last;
+  }
+  return last;
 }
 
 /** 예전 DB(기본 컬럼만)에서 읽은 프로필에도 항상 같은 기본값을 채웁니다. */
@@ -68,6 +74,7 @@ export function normalizeProfile(raw: Partial<Profile> | null | undefined): Prof
     id: raw?.id ?? "",
     nickname: raw?.nickname ?? "알 수 없는 사용자",
     avatar_emoji: raw?.avatar_emoji ?? "🙂",
+    avatar_url: typeof raw?.avatar_url === "string" && raw.avatar_url.trim() ? raw.avatar_url : null,
     bio: raw?.bio ?? null,
     role,
     unlocked_stage: unlocked,
@@ -207,7 +214,7 @@ export async function hydrateMessages(
       supabase,
       agents.map((a) => a.owner_id),
     );
-    for (const a of agents) agentMap[a.id] = { ...a, owner_nickname: ownerMap[a.owner_id]?.nickname ?? null };
+    for (const a of agents) agentMap[a.id] = { ...a, owner_nickname: ownerMap[a.owner_id]?.nickname ?? null, owner_avatar_url: ownerMap[a.owner_id]?.avatar_url ?? null };
   }
 
   const profileMap = await fetchProfilesByIds(supabase, authorIds);

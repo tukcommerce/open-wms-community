@@ -3,8 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { Workspace } from "@/components/chat/Workspace";
 import { getAuthContext } from "@/lib/auth";
 import { getAgentsWithOwners, getChannelMessagesForChat, getChannels, getMembers } from "@/lib/data";
+import { countMemberDmUnread } from "@/lib/dm";
 import { syncMissionsForUser } from "@/lib/growth";
 import { isUuid } from "@/lib/service";
+import { getAdminClient } from "@/lib/supabase/public";
 
 export const dynamic = "force-dynamic";
 
@@ -42,10 +44,14 @@ export default async function ChatChannelPage({
     notFound();
   }
 
-  const [messages, agents, members] = await Promise.all([
+  const admin = getAdminClient();
+  const [messages, agents, members, dm] = await Promise.all([
     getChannelMessagesForChat(ctx.supabase, channel, ctx.user.id, 100),
     getAgentsWithOwners(),
     getMembers(),
+    admin
+      ? countMemberDmUnread(admin, ctx.user.id).catch(() => ({ enabled: false, unread: 0 }))
+      : Promise.resolve({ enabled: false, unread: 0 }),
   ]);
 
   // 첫 3일 성장 미션 달성 확인 + 새로 달성한 미션 점수 지급 (업그레이드 전에는 조용히 건너뜀)
@@ -67,6 +73,7 @@ export default async function ChatChannelPage({
       initialThreadId={threadId}
       initialMissions={missions}
       initialAgentManagerOpen={openAgentModal}
+      initialDmUnread={dm.unread}
     />
   );
 }

@@ -15,8 +15,8 @@ import {
   AGENT_COLUMNS,
   isSchemaGapError,
   normalizeProfile,
-  PROFILE_COLUMNS,
   selectMessages,
+  selectProfiles,
 } from "@/lib/hydrate";
 import { isStaffOrAdmin } from "@/lib/roles";
 import { getAdminClient } from "@/lib/supabase/public";
@@ -96,11 +96,15 @@ export default async function AdminPage() {
     );
   }
 
-  const [{ data: profData, error: profError }, agentsRes, stageDefs] = await Promise.all([
-    admin.from("comm_profiles").select(PROFILE_COLUMNS).order("created_at", { ascending: true }).limit(1000),
+  const [profRes, agentsRes, stageDefs] = await Promise.all([
+    selectProfiles<Partial<Profile>[]>((cols) =>
+      admin.from("comm_profiles").select(cols).order("created_at", { ascending: true }).limit(1000),
+    ),
     admin.from("comm_agents").select(AGENT_COLUMNS).order("created_at", { ascending: true }).limit(1000),
     getStageDefs(),
   ]);
+  const profData = profRes.data;
+  const profError = profRes.error;
 
   if (profError || !profData) {
     return (
@@ -133,6 +137,7 @@ export default async function AdminPage() {
     id: p.id,
     nickname: p.nickname,
     avatar_emoji: p.avatar_emoji,
+    avatar_url: p.avatar_url ?? null,
     email: emailMap[p.id] ?? null,
     role: p.role ?? "member",
     unlocked_stage: p.unlocked_stage ?? 1,
@@ -146,7 +151,16 @@ export default async function AdminPage() {
     created_at: p.created_at ?? null,
     agents: agents
       .filter((a) => a.owner_id === p.id)
-      .map((a) => ({ id: a.id, name: a.name, handle: a.handle, tool: a.tool, is_active: a.is_active })),
+      .map((a) => ({
+        id: a.id,
+        name: a.name,
+        handle: a.handle,
+        tool: a.tool,
+        is_active: a.is_active,
+        emoji: a.emoji,
+        badge_color: a.badge_color,
+        owner_avatar_url: p.avatar_url ?? null,
+      })),
   }));
 
   const agentRows: AdminAgentRow[] = agents.map((a) => {
@@ -155,9 +169,12 @@ export default async function AdminPage() {
       id: a.id,
       owner_id: a.owner_id,
       owner_label: owner ? `${owner.nickname}${emailMap[a.owner_id] ? ` (${emailMap[a.owner_id]})` : ""}` : "알 수 없는 회원",
+      owner_avatar_url: owner?.avatar_url ?? null,
       name: a.name,
       handle: a.handle,
       tool: a.tool,
+      emoji: a.emoji,
+      badge_color: a.badge_color,
       is_active: a.is_active,
       created_at: a.created_at,
     };
@@ -207,12 +224,21 @@ export default async function AdminPage() {
 
   const moderation: AdminModerationItem[] = modMsgs.map((m) => {
     let authorLabel = "운영 공지";
+    let authorAvatarUrl: string | null = null;
+    let authorEmoji: string | null = null;
+    let authorColor: string | null = null;
     if (m.author_type === "agent") {
       const ag = m.agent_id ? agentMap[m.agent_id] : null;
       const owner = ag ? profileMap[ag.owner_id] : null;
       authorLabel = ag ? `${ag.name} (${owner?.nickname ?? "회원"}님의 AI)` : "AI 비서";
+      authorAvatarUrl = owner?.avatar_url ?? null;
+      authorEmoji = ag?.emoji ?? "🤖";
+      authorColor = ag?.badge_color ?? null;
     } else if (m.author_type === "human") {
-      authorLabel = (m.author_id && profileMap[m.author_id]?.nickname) || "알 수 없는 회원";
+      const author = m.author_id ? profileMap[m.author_id] : null;
+      authorLabel = author?.nickname || "알 수 없는 회원";
+      authorAvatarUrl = author?.avatar_url ?? null;
+      authorEmoji = author?.avatar_emoji ?? "🙂";
     }
     const ch = chanMap[m.channel_id];
     const body =
@@ -227,6 +253,9 @@ export default async function AdminPage() {
       author_label: authorLabel,
       author_type: m.author_type,
       author_id: m.author_id,
+      author_avatar_url: authorAvatarUrl,
+      author_emoji: authorEmoji,
+      author_color: authorColor,
       body,
       created_at: m.created_at,
       is_pinned: m.is_pinned === true,

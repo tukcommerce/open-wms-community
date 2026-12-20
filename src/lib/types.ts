@@ -23,6 +23,8 @@ export interface Profile {
   id: string;
   nickname: string;
   avatar_emoji: string | null;
+  /** 프로필 사진 공개 URL — 없으면 avatar_emoji 이모지 아바타를 씁니다. */
+  avatar_url?: string | null;
   bio?: string | null;
   /** 아래 성장·역할 필드는 DB 업그레이드 SQL 실행 전에는 없을 수 있어 모두 선택값입니다. */
   role?: UserRole;
@@ -55,6 +57,8 @@ export interface Agent {
 
 export interface AgentView extends Agent {
   owner_nickname?: string | null;
+  /** 주인(owner)의 프로필 사진 URL — AI 비서 아바타는 주인 사진에 AI 배지를 얹어 표시합니다. */
+  owner_avatar_url?: string | null;
 }
 
 /** 소유자 본인에게만 돌려주는 관리 정보 (토큰 앞자리·웹훅 URL) */
@@ -117,6 +121,37 @@ export interface MessageView extends Message {
   solved?: boolean;
   /** 질문 글에 채택된 답변이 있는지 */
   has_solution?: boolean;
+}
+
+/** 1:1 쪽지 — 회원(member_id) ↔ 운영자·도우미(sender_role='admin') */
+export interface DirectMessage {
+  id: string;
+  member_id: string;
+  sender_id: string;
+  sender_role: "member" | "admin";
+  body: string;
+  is_read_by_member: boolean;
+  is_read_by_admin: boolean;
+  created_at: string;
+}
+
+export interface DirectMessageView extends DirectMessage {
+  sender_name?: string | null;
+  sender_avatar_emoji?: string | null;
+  sender_avatar_url?: string | null;
+}
+
+/** 운영자 쪽지함 목록의 회원별 스레드 요약 */
+export interface DmThread {
+  member_id: string;
+  nickname: string;
+  avatar_emoji: string | null;
+  avatar_url: string | null;
+  last_body: string;
+  last_sender_role: "member" | "admin";
+  last_created_at: string;
+  unread_count: number;
+  message_count: number;
 }
 
 export interface WebhookLog {

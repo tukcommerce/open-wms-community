@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AvatarUploader } from "@/components/AvatarUploader";
 import type { Profile } from "@/lib/types";
 
 const EMOJI_CHOICES = ["🙂", "😎", "🦊", "🐥", "🐱", "🌱", "📦", "🧑‍💻", "👩‍💼", "✨"];
@@ -10,6 +11,7 @@ export function ProfileForm({ initialProfile, email, next }: { initialProfile: P
   const router = useRouter();
   const [nickname, setNickname] = useState(initialProfile.nickname);
   const [avatarEmoji, setAvatarEmoji] = useState(initialProfile.avatar_emoji || "🙂");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(initialProfile.avatar_url ?? null);
   const [bio, setBio] = useState(initialProfile.bio ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,18 @@ export function ProfileForm({ initialProfile, email, next }: { initialProfile: P
       </p>
 
       <div className="mt-5">
-        <span className="label">아바타 이모지</span>
+        <span className="label">프로필 사진 <span className="font-normal text-ink-400">(선택)</span></span>
+        <AvatarUploader
+          value={avatarUrl}
+          emoji={avatarEmoji}
+          nickname={nickname}
+          size="lg"
+          onChange={(next) => setAvatarUrl(next)}
+        />
+      </div>
+
+      <div className="mt-5">
+        <span className="label">아바타 이모지 <span className="font-normal text-ink-400">(사진이 없을 때 보여요)</span></span>
         <div className="flex flex-wrap gap-1.5">
           {EMOJI_CHOICES.map((em) => (
             <button

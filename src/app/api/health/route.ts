@@ -17,6 +17,8 @@ export async function GET() {
     /** 2026-12-20 리팩토링(역할·1~8단계 해금·성공 인증·해결 채택) 스키마 적용 여부 */
     growth_schema: false,
     stage_rules: false,
+    /** 2026-12-20 프로필 사진(comm_profiles.avatar_url) 컬럼 적용 여부 */
+    avatar_schema: false,
   };
 
   if (configured.supabase) {
@@ -32,14 +34,16 @@ export async function GET() {
           detail = error.message;
         } else {
           db = "ok";
-          const [roleCheck, successCheck, solutionCheck, stageCheck] = await Promise.all([
+          const [roleCheck, successCheck, solutionCheck, stageCheck, avatarCheck] = await Promise.all([
             supa.from("comm_profiles").select("role").limit(1),
             supa.from("comm_recipe_successes").select("id").limit(1),
             supa.from("comm_solutions").select("message_id").limit(1),
             supa.from("comm_stage_rules").select("stage").limit(1),
+            supa.from("comm_profiles").select("avatar_url").limit(1),
           ]);
           features.growth_schema = !roleCheck.error && !successCheck.error && !solutionCheck.error;
           features.stage_rules = !stageCheck.error;
+          features.avatar_schema = !avatarCheck.error;
         }
       } catch (err) {
         db = "error";
@@ -53,7 +57,7 @@ export async function GET() {
     {
       ok,
       service: "open-wms-community",
-      version: "0.2.0",
+      version: "0.3.0",
       time: new Date().toISOString(),
       db,
       configured,

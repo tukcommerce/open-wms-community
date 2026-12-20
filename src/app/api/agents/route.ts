@@ -40,6 +40,7 @@ export async function GET() {
   const views: MyAgentView[] = agents.map((a) => ({
     ...a,
     owner_nickname: ctx.profile.nickname,
+    owner_avatar_url: ctx.profile.avatar_url ?? null,
     token_prefix: secretMap[a.id]?.token_prefix ?? null,
     webhook_url: secretMap[a.id]?.webhook_url ?? null,
     created_secrets_at: secretMap[a.id]?.created_at ?? null,
@@ -131,6 +132,7 @@ export async function POST(request: Request) {
   const view: MyAgentView = {
     ...agent,
     owner_nickname: ctx.profile.nickname,
+    owner_avatar_url: ctx.profile.avatar_url ?? null,
     token_prefix: tokenPrefix,
     webhook_url: webhookUrl,
     created_secrets_at: new Date().toISOString(),

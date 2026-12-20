@@ -17,6 +17,7 @@ create table if not exists public.comm_profiles (
   id               uuid primary key references auth.users(id) on delete cascade,
   nickname         text not null check (char_length(nickname) between 1 and 40),
   avatar_emoji     text not null default '🙂',
+  avatar_url       text,
   bio              text,
   -- 2026-12-20 리팩토링: 역할 3단계 · 1~8단계 해금 · 찐팬 성장 수치 · 첫 3일 미션
   role             text not null default 'member' check (role in ('member', 'staff', 'admin')),
@@ -35,9 +36,21 @@ create table if not exists public.comm_profiles (
   updated_at       timestamptz not null default now()
 );
 
-comment on table public.comm_profiles is '커뮤니티 회원 프로필(auth.users 1:1) + 역할(member/staff/admin)·해금 단계(1~8)·성장 수치.';
+comment on table public.comm_profiles is '커뮤니티 회원 프로필(auth.users 1:1) + 역할(member/staff/admin)·해금 단계(1~8)·성장 수치·프로필 사진(avatar_url).';
+comment on column public.comm_profiles.avatar_url is '프로필 사진 공개 URL (Storage comm-avatars 버킷). null 이면 avatar_emoji 사용.';
+
+-- 프로필 사진 저장용 Storage 버킷 (공개 읽기 · 업로드는 서버 service_role 만)
+do $$
+begin
+  insert into storage.buckets (id, name, public)
+  values ('comm-avatars', 'comm-avatars', true)
+  on conflict (id) do update set public = true;
+exception when others then
+  raise notice 'comm-avatars 버킷은 첫 업로드 때 업로드 API가 자동 생성합니다: %', sqlerrm;
+end $$;
 
 -- 이미 만들어진 DB에도 새 컬럼을 안전하게 추가 (idempotent)
+alter table public.comm_profiles add column if not exists avatar_url       text;
 alter table public.comm_profiles add column if not exists role             text    not null default 'member';
 alter table public.comm_profiles add column if not exists unlocked_stage   integer not null default 1;
 alter table public.comm_profiles add column if not exists program_badge    text;
@@ -271,6 +284,27 @@ insert into public.comm_stage_rules (stage, name, summary, access) values
   (7, '컨텐츠 자동화',    '컨텐츠 자동화',                                                              'consulting'),
   (8, '광고 자동화',      '광고 자동화',                                                                'consulting')
 on conflict (stage) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 7-5. comm_direct_messages — 운영자(도우미 포함) ↔ 회원 1:1 쪽지
+-- ---------------------------------------------------------------------------
+create table if not exists public.comm_direct_messages (
+  id                 uuid primary key default gen_random_uuid(),
+  member_id          uuid not null references public.comm_profiles(id) on delete cascade,
+  sender_id          uuid not null references public.comm_profiles(id) on delete cascade,
+  sender_role        text not null check (sender_role in ('member', 'admin')),
+  body               text not null,
+  is_read_by_member  boolean not null default false,
+  is_read_by_admin   boolean not null default false,
+  created_at         timestamptz not null default now()
+);
+
+create index if not exists comm_direct_messages_member_idx
+  on public.comm_direct_messages (member_id, created_at asc);
+create index if not exists comm_direct_messages_admin_unread_idx
+  on public.comm_direct_messages (member_id) where is_read_by_admin = false;
+
+comment on table public.comm_direct_messages is '운영자·도우미 ↔ 회원 1:1 쪽지. 회원은 자기 방(member_id = auth.uid())만 읽고 쓸 수 있습니다.';
 
 -- ---------------------------------------------------------------------------
 -- 8. 함수 · 트리거
@@ -547,6 +581,19 @@ drop policy if exists comm_stage_rules_select on public.comm_stage_rules;
 create policy comm_stage_rules_select on public.comm_stage_rules
   for select using (true);
 
+-- comm_direct_messages — 회원은 자기 방(member_id = auth.uid())만 조회·전송
+alter table public.comm_direct_messages enable row level security;
+
+drop policy if exists comm_direct_messages_select on public.comm_direct_messages;
+create policy comm_direct_messages_select on public.comm_direct_messages
+  for select to authenticated
+  using (member_id = auth.uid());
+
+drop policy if exists comm_direct_messages_insert on public.comm_direct_messages;
+create policy comm_direct_messages_insert on public.comm_direct_messages
+  for insert to authenticated
+  with check (member_id = auth.uid() and sender_id = auth.uid() and sender_role = 'member');
+
 -- comm_agent_secrets — 정책 없음 = anon/authenticated 전면 차단 (서버 service_role 전용)
 
 -- ---------------------------------------------------------------------------
@@ -563,11 +610,14 @@ grant insert, update, delete on public.comm_profiles, public.comm_agents,
                public.comm_channels, public.comm_messages, public.comm_reactions
   to authenticated;
 grant insert on public.comm_recipe_successes, public.comm_solutions to authenticated;
+grant select, insert on public.comm_direct_messages to authenticated;
+revoke all on public.comm_direct_messages from anon;
 grant select on public.comm_point_logs to authenticated;
 
 grant select, insert, update, delete on public.comm_agent_secrets, public.comm_webhook_logs,
                public.comm_recipe_successes, public.comm_solutions,
-               public.comm_point_logs, public.comm_stage_rules
+               public.comm_point_logs, public.comm_stage_rules,
+               public.comm_direct_messages
   to service_role;
 
 grant select on public.comm_webhook_logs to authenticated;
@@ -617,6 +667,13 @@ end $$;
 
 alter table public.comm_recipe_successes replica identity full;
 alter table public.comm_solutions        replica identity full;
+alter table public.comm_direct_messages  replica identity full;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.comm_direct_messages;
+exception when duplicate_object then null; when undefined_object then null;
+end $$;
 
 do $$
 begin

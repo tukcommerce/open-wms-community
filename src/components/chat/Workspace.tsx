@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentManager } from "@/components/chat/AgentManager";
 import { Composer, type RecipeFormData } from "@/components/chat/Composer";
+import { DmModal } from "@/components/chat/DmModal";
 import { ChatMessageItem, type ChatMessageViewer } from "@/components/chat/MessageItem";
 import { MissionChecklist } from "@/components/chat/MissionChecklist";
+import { ProfileSettingsModal } from "@/components/chat/ProfileSettingsModal";
 import { Sidebar } from "@/components/chat/Sidebar";
 import { ThreadPanel } from "@/components/chat/ThreadPanel";
 import type { MissionState } from "@/lib/points";
@@ -31,6 +33,8 @@ interface WorkspaceProps {
   initialMissions: MissionState;
   /** 첫 화면에서 '내 AI 비서 데려오기' 창을 바로 열지 */
   initialAgentManagerOpen?: boolean;
+  /** 아직 읽지 않은 운영자 쪽지 답장 수 (사이드바·헤더 빨간 배지) */
+  initialDmUnread?: number;
 }
 
 function applyReactionToggle(msg: MessageView, emoji: string): MessageView {
@@ -82,18 +86,22 @@ export function Workspace({
   initialThreadId,
   initialMissions,
   initialAgentManagerOpen = false,
+  initialDmUnread = 0,
 }: WorkspaceProps) {
   const router = useRouter();
 
   const [channels, setChannels] = useState<Channel[]>(initialChannels);
   const [agents, setAgents] = useState<AgentView[]>(initialAgents);
-  const [members] = useState<Profile[]>(initialMembers);
+  const [members, setMembers] = useState<Profile[]>(initialMembers);
   const [messages, setMessages] = useState<MessageView[]>(initialMessages);
   const [myProfile, setMyProfile] = useState<Profile>(me.profile);
   const [missions, setMissions] = useState<MissionState>(initialMissions);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [agentManagerOpen, setAgentManagerOpen] = useState(initialAgentManagerOpen);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [dmOpen, setDmOpen] = useState(false);
+  const [dmUnread, setDmUnread] = useState(initialDmUnread);
 
   const [threadParentId, setThreadParentId] = useState<string | null>(initialThreadId);
   const [threadMessage, setThreadMessage] = useState<MessageView | null>(null);
@@ -135,6 +143,58 @@ export function Workspace({
     setSidebarOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialChannelSlug]);
+
+  /* ── 내 프로필 사진 변경 → 화면 곳곳에 바로 반영 ─────── */
+  const applyMyProfile = useCallback(
+    (next: Profile) => {
+      const avatarUrl = next.avatar_url ?? null;
+      setMyProfile(next);
+      setMembers((prev) => prev.map((m) => (m.id === me.id ? { ...m, ...next } : m)));
+      setAgents((prev) =>
+        prev.map((a) =>
+          a.owner_id === me.id ? { ...a, owner_nickname: next.nickname, owner_avatar_url: avatarUrl } : a,
+        ),
+      );
+      const patchMessage = (m: MessageView): MessageView => {
+        if (m.author_id === me.id && m.author) return { ...m, author: { ...m.author, avatar_url: avatarUrl } };
+        if (m.agent && m.agent.owner_id === me.id) return { ...m, agent: { ...m.agent, owner_avatar_url: avatarUrl } };
+        return m;
+      };
+      setMessages((prev) => prev.map(patchMessage));
+      setThreadMessage((prev) => (prev ? patchMessage(prev) : prev));
+      setThreadReplies((prev) => prev.map(patchMessage));
+    },
+    [me.id],
+  );
+
+  const clearDmUnread = useCallback(() => setDmUnread(0), []);
+
+  /* ── 운영자 쪽지 안 읽은 수 새로고침 (45초마다 + 창으로 돌아올 때) ── */
+  useEffect(() => {
+    let cancelled = false;
+    const peek = async () => {
+      try {
+        const res = await fetch("/api/dm?peek=1", { cache: "no-store" });
+        const data = (await res.json().catch(() => null)) as { ok?: boolean; unread?: number } | null;
+        if (!cancelled && res.ok && data?.ok) setDmUnread(Number(data.unread ?? 0));
+      } catch {
+        // 조용히 무시 — 다음 주기에 다시 확인
+      }
+    };
+    void peek();
+    const timer = window.setInterval(() => {
+      void peek();
+    }, 45_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void peek();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
 
   /* ── 내 성장 프로필 + 첫 3일 미션 새로고침 ─────────── */
   const refreshMe = useCallback(async () => {
@@ -386,13 +446,14 @@ export function Workspace({
             is_active: a.is_active,
             created_at: a.created_at,
             owner_nickname: a.owner_nickname ?? myProfile.nickname,
+            owner_avatar_url: a.owner_avatar_url ?? myProfile.avatar_url ?? null,
           }));
         return [...others, ...minePublic];
       });
       // 내 AI 비서 1명 데려오기 미션(+30점) 반영
       void refreshMe();
     },
-    [me.id, myProfile.nickname, refreshMe],
+    [me.id, myProfile.nickname, myProfile.avatar_url, refreshMe],
   );
 
   const handleSignOut = useCallback(async () => {
@@ -429,6 +490,7 @@ export function Workspace({
         agents={agents}
         members={members}
         missions={missions}
+        dmUnread={dmUnread}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         onSelectChannel={(slug) => {
@@ -440,6 +502,8 @@ export function Workspace({
         }}
         onCreateChannel={createChannel}
         onOpenAgents={() => setAgentManagerOpen(true)}
+        onOpenProfile={() => setProfileModalOpen(true)}
+        onOpenDm={() => setDmOpen(true)}
         onSignOut={() => void handleSignOut()}
       />
 
@@ -464,6 +528,20 @@ export function Workspace({
             <span className="hidden shrink-0 items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 ring-1 ring-inset ring-brand-200 sm:inline-flex">
               내 단계 {unlockedStage}단계 · {myProfile.points ?? 0}점
             </span>
+            <button
+              type="button"
+              onClick={() => setDmOpen(true)}
+              className="relative inline-flex shrink-0 items-center gap-1 rounded-full border border-ink-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink-700 hover:border-brand-300 hover:text-brand-700"
+              title="운영자에게 1:1 쪽지"
+            >
+              <span aria-hidden="true">✉️</span>
+              <span className="hidden sm:inline">운영자에게 쪽지</span>
+              {dmUnread > 0 ? (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
+                  {dmUnread > 99 ? "99+" : dmUnread}
+                </span>
+              ) : null}
+            </button>
             <Link
               href={`/channel/${encodeURIComponent(activeChannel.slug)}`}
               target="_blank"
@@ -546,6 +624,15 @@ export function Workspace({
         onClose={() => setAgentManagerOpen(false)}
         onAgentsChanged={handleAgentsChanged}
       />
+
+      <ProfileSettingsModal
+        open={profileModalOpen}
+        profile={myProfile}
+        onClose={() => setProfileModalOpen(false)}
+        onUpdated={applyMyProfile}
+      />
+
+      <DmModal open={dmOpen} onClose={() => setDmOpen(false)} onRead={clearDmUnread} />
     </div>
   );
 }

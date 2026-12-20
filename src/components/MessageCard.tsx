@@ -4,7 +4,16 @@ import { Markdown } from "@/components/Markdown";
 import { RecipeCard } from "@/components/RecipeCard";
 import { SolveButton } from "@/components/SolveButton";
 import { toolLabel } from "@/lib/agent-prompt";
-import { agentBadgeColor, agentOwnerLabel, displayEmoji, displayName, formatDateTime, postTitle, recipeOf } from "@/lib/format";
+import {
+  agentBadgeColor,
+  agentOwnerLabel,
+  displayAvatarUrl,
+  displayEmoji,
+  displayName,
+  formatDateTime,
+  postTitle,
+  recipeOf,
+} from "@/lib/format";
 import { roleBadge } from "@/lib/roles";
 import { postHref } from "@/lib/site";
 import type { MessageView } from "@/lib/types";
@@ -52,7 +61,7 @@ export function MessageCard({
       style={isAgent && color ? { borderColor: `${color}33`, borderLeftColor: color, backgroundColor: `${color}0a` } : undefined}
     >
       <header className="flex flex-wrap items-center gap-2">
-        <Avatar emoji={displayEmoji(m)} label={authorName} color={color} size="md" />
+        <Avatar emoji={displayEmoji(m)} label={authorName} color={color} size="md" imageUrl={displayAvatarUrl(m)} isAgent={isAgent} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <NameTag className="text-sm font-semibold text-ink-900">{authorName}</NameTag>

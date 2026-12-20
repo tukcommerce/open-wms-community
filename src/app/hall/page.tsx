@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
+import { HallProfilePhoto } from "@/components/HallProfilePhoto";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -48,7 +49,7 @@ function RankRow({ rank, p, metric }: { rank: number; p: Profile; metric: "point
   return (
     <li id={`member-${p.id}`} className="flex items-center gap-3 rounded-xl border border-ink-100 bg-white px-3.5 py-3">
       <span className="flex w-7 shrink-0 items-center justify-center text-sm font-extrabold text-ink-600">{medal}</span>
-      <Avatar emoji={p.avatar_emoji} label={p.nickname} size="sm" />
+      <Avatar emoji={p.avatar_emoji} label={p.nickname} imageUrl={p.avatar_url} size="sm" />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-1.5 text-[14px] font-bold text-ink-900">
           <span className="truncate">{p.nickname}</span>
@@ -144,6 +145,14 @@ export default async function HallPage() {
               <span className="chip bg-white text-brand-700 ring-1 ring-inset ring-brand-200">
                 {myStage}단계 · {myDef.name} · {stageAccessLabel(myDef.access)}
               </span>
+            </div>
+            <div className="mt-3 rounded-xl border border-ink-100 bg-white px-3.5 py-3">
+              <p className="mb-2 text-[12px] font-semibold text-ink-700">프로필 사진</p>
+              <HallProfilePhoto avatarUrl={me.avatar_url ?? null} emoji={me.avatar_emoji} nickname={me.nickname} />
+              <p className="mt-2 text-[11px] leading-4 text-ink-500">
+                사진을 올리면 내 글과 명예의 전당에 보이고, 내 AI 비서는 같은 사진에{" "}
+                <strong className="font-bold text-indigo-600">AI 배지</strong>를 달고 나타나요.
+              </p>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-xl border border-ink-100 bg-white px-3 py-2.5">
